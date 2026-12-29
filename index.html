@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Simulateur statut freelance Maroc 2027</title>
+<style>
+:root{--bg:#efe6d0;--card:#f8f2e2;--ink:#1f2333;--mut:#575647;--line:#d8cbab;--acc:#2456d6;--warn:#7a4800;--warnbg:#f3ddb0;--bad:#9b2c1f;--badbg:#fbe4e0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1420;--card:#182032;--ink:#e8edf7;--mut:#9fabc4;--line:#2e3a54;--acc:#93b2ff;--warn:#ffd48a;--warnbg:#3d2e10;--bad:#ffb4a8;--badbg:#43201b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+h1{font-size:1.5rem;line-height:1.25;letter-spacing:-.01em;margin:.2em 0}
+h2{font-size:1.15rem;margin:1.4em 0 .5em}
+h3{margin:0;font-size:1rem}
+p{margin:.4em 0}
+.mut,small{color:var(--mut);font-size:.875rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.best{border:2px solid var(--acc)}
+.off{opacity:.65}
+label{display:block;margin:8px 0;font-size:.9rem}
+input,select{display:block;width:100%;margin-top:3px;padding:10px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px;align-items:end}
+dialog{max-width:420px;width:calc(100% - 32px);max-height:90vh;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--card);color:var(--ink)}dialog::backdrop{background:rgba(0,0,0,.6)}#wlang{float:right}#wok,.go{width:100%;background:var(--acc);color:var(--card);font-weight:600;margin-top:8px}#best ul{padding-left:18px;margin:.4em 0}#best .card{margin:8px 0}
+button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.money{font-size:1.75rem;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:.78rem;border-radius:6px;padding:2px 7px;margin:2px 4px 2px 0;background:var(--warnbg);color:var(--warn)}
+.tag.no{background:var(--badbg);color:var(--bad)}
+.tag.ok{background:var(--acc);color:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:.875rem;font-variant-numeric:tabular-nums}
+td,th{padding:5px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td:last-child{text-align:right;white-space:nowrap;padding-left:8px}
+summary{cursor:pointer;color:var(--acc);padding:6px 0}
+a{color:var(--acc);overflow-wrap:anywhere}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:4px;background:var(--bg);padding:8px 0;margin-bottom:6px}
+nav button{flex:1;padding:8px 4px;font-size:.85rem;line-height:1.2}nav .on{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
+#best h2{margin-top:0}#best p{margin:.3em 0}.how td{white-space:normal!important;vertical-align:middle}
+.alt{border-top:1px solid var(--line);padding:8px 0}.row{display:flex;justify-content:space-between;gap:10px;font-size:.875rem}.row b{white-space:nowrap}
+.foot{position:sticky;bottom:-18px;background:var(--card);padding:6px 0 18px;margin-bottom:-18px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.actions .go{margin:0;line-height:1.25}
+body,nav{background-image:repeating-linear-gradient(0deg,rgba(120,95,50,.03) 0 1px,transparent 1px 3px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) body,:root:not([data-theme=light]) nav{background-image:none}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1420;--card:#182032;--ink:#e8edf7;--mut:#9fabc4;--line:#2e3a54;--acc:#93b2ff;--warn:#ffd48a;--warnbg:#3d2e10;--bad:#ffb4a8;--badbg:#43201b}:root[data-theme=dark] body,:root[data-theme=dark] nav{background-image:none}:root[data-theme=light]{color-scheme:light}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<noscript>JavaScript est nécessaire. / JavaScript is required.</noscript>
+<dialog id="welcome"></dialog><dialog id="best"></dialog>
+<script id="engine">
+/* RULES: one block per tax year. Source: reference spreadsheet for 2027, checked 29/12/2026. */
+var RULES={year:2027,checked:"29/12/2026",clientLimit:100000,clientRate:.20,
+aeRate:.01,aeCap:200000,cpuCoef:.20,cpuRate:.10,cpuCap:500000,electronicCut:.5,pensionX:1.57,
+amo:[[499.99,1200],[1000,1560],[2500,2280],[5000,2880],[10000,4200],[25000,6000],[50000,9000],[Infinity,14400]],
+ir:[[60000,0,0],[80000,.1,6000],[100000,.2,14000],[180000,.34,28000],[Infinity,.37,33400]],
+is:.20,div:.10,minWage:3422.72,cnssEr:.0898,cnssCap:72000,otherEr:.1211,ee:.0674,eeCnss:.0448,proPct:.45,proMax:35000,
+vat:.2,depCar:.2,
+/* MAD per 1 unit, set 29/12/2026: average of two published forecasts. BMCE Capital 6 months (USD 9.78, EUR 10.86), Attijari 3 months (USD 10.14, EUR 11.15). */
+fx:{USD:{preset:9.96},EUR:{preset:11.01}},depIt:.2,depFurn:.1,selfBase:41000.96,selfAmo:.0637,selfPension:.10,
+/* Passive income, 2027: CGI 2026 art. 64, 68, 73, 247 and finance law 60-26 */
+rentAbate:.40,rentFinal:.20,rentFinalFrom:60000,divRate:.10,intRate:.28,sharesRate:.15,sharesFree:30000};
+
+
+/* Intermediary. kind: "share" = salary, employer charges taken from your share; "top" = salary, charges not taken from your share; "none" or undefined = commission only, tax not counted. */
+function portage(pay,kind,K){
+  var salaried=kind==="share"||kind==="top",g=0,er=0,ee=0;
+  if(salaried){
+    g=kind==="top"?pay:pay/(1+K.cnssEr+K.otherEr);
+    if(kind==="share"&&g>K.cnssCap)g=(pay-K.cnssCap*K.cnssEr)/(1+K.otherEr);
+    er=kind==="share"?pay-g:0;
+    ee=g*K.ee-Math.max(0,g-K.cnssCap)*K.eeCnss;
+  }
+  return {salaried:salaried,gross:g,er:er,ee:ee};
+}
+function bracket(t,v){v=Math.round(v*100)/100;for(var i=0;i<t.length;i++)if(v<=t[i][0])return t[i];}
+function scaleTax(b,K){var x=bracket(K.ir,b);return b*x[1]-x[2];}
+function salaryBase(gross,ee,K){return gross-ee-Math.min(K.proMax,gross*K.proPct);}
+
+/* Planner: every way to take up to 3 incomes. One status for all your own work, the rest through an intermediary. */
+var PLAN_STATUS=["ae","cpu","sarl","rnr"];
+function evalPlan(p,streams,own,status,ignoreForeign,K){
+  var total=0,ownRev=0,excess=0,billed=0,com=0,rentTax=0,rentBase=0,intBase=0,L={},i;
+  var work=[],passive=[];
+  streams.forEach(function(x,i){(x.kind==="work"?work:passive).push({x:x,i:i})});
+  work.forEach(function(w){
+    total+=w.x.annual;
+    if(own.indexOf(w.i)>=0){ownRev+=w.x.annual;if(w.x.ma||!ignoreForeign)excess+=Math.max(0,w.x.annual-K.clientLimit);}
+    else{billed+=w.x.annual;com+=w.x.annual*(w.x.ma?p.portMa:p.portHi);}
+  });
+  var costs=12*(p.internet+p.elec+p.soft+p.bank)+(p.car>0?p.vignette:0)+p.car*p.insRate;
+  var po=portage(billed-com,p.portKind,K);
+  var salGross=po.gross,salEe=po.ee,tax=0,rnrRes=0,er2=0,ee2=0,other=0,loss=false;
+  if(status==="ae"||status==="cpu"){
+    var rate=status==="ae"?K.aeRate:K.cpuCoef*K.cpuRate,
+        client=excess*K.clientRate,
+        ir=(ownRev-excess)*rate*(1-K.electronicCut*p.electronic),
+        amo=bracket(K.amo,ir)[1],pen=amo*K.pensionX;
+    L.client=client;L.ir=ir;L.amo=amo;L.pension=pen;other=client+ir+amo+pen;
+  }else if(status==="sarl"){
+    var g2=p.paid?p.salary*12:0;
+    er2=Math.min(g2,K.cnssCap)*K.cnssEr+g2*K.otherEr;
+    ee2=g2*K.ee-Math.max(0,g2-K.cnssCap)*K.eeCnss;
+    var fees=p.acct+p.setup,
+        dep=p.car*K.depCar+p.furn/(1+K.vat)*K.depFurn+p.it/(1+K.vat)*K.depIt,
+        res=ownRev-costs-fees-g2-er2-dep,is=Math.max(0,res)*K.is,dt=Math.max(0,res-is)*K.div,
+        self=p.paid?0:K.selfBase*(K.selfAmo+K.selfPension);
+    loss=res<0;salGross+=g2;salEe+=ee2;
+    L.fees=fees;L.er=er2;L.ee=ee2;L.self=self;L.is=is;L.divtax=dt;other=fees+er2+ee2+self+is+dt;
+  }else if(status==="rnr"){
+    var dep2=p.car*K.depCar+p.furn*K.depFurn+p.it*K.depIt;
+    rnrRes=Math.max(0,ownRev-costs-p.acct-dep2);
+    var n=rnrRes<=50000?2:rnrRes<=100000?3:rnrRes<=150000?4:rnrRes<=200000?5:6,
+        self2=n*K.selfBase*(K.selfAmo+K.selfPension);
+    L.fees=p.acct;L.self=self2;other=p.acct+self2;
+  }
+  var base=(salGross>0?salaryBase(salGross,salEe,K):0)+rnrRes;
+  var rents=[];
+  passive.forEach(function(q){
+    var x=q.x;total+=x.kind==="shares"?x.annual:x.annual;
+    if(x.kind==="rent")rents.push(x);
+    else if(x.kind==="div"){L.divs=(L.divs||0)+x.annual*K.divRate;}
+    else if(x.kind==="int"){if(status==="rnr")intBase+=x.annual;else L.intr=(L.intr||0)+x.annual*K.intRate;}
+    else if(x.kind==="shares"){var f=x.sales>0?Math.max(0,x.sales-K.sharesFree)/x.sales:1;L.shares=(L.shares||0)+x.annual*f*K.sharesRate;}
+  });
+  base+=intBase;
+  /* Each rent: scale on 60 % of the rent, or 20 % final when a company tenant withholds. Keep the cheapest mix. */
+  var best=null;
+  for(var m=0;m<(1<<rents.length);m++){
+    var b=base,flatR=0,ok=true,used=[];
+    for(i=0;i<rents.length;i++){
+      if(m>>i&1){if(!(rents[i].co&&rents[i].annual>K.rentFinalFrom)){ok=false;break;}flatR+=rents[i].annual*K.rentFinal;used.push(i);}
+      else b+=rents[i].annual*(1-K.rentAbate);
+    }
+    if(!ok)continue;
+    var tot=scaleTax(b,K)+flatR;
+    if(!best||tot<best.tot-0.005)best={tot:tot,irg:scaleTax(b,K),flat:flatR,used:used};
+  }
+  L.commission=com;L.portEr=po.er;L.portEe=po.ee;L.scale=best.irg;L.rentFinal=best.flat;L.costs=costs;
+  var spent=0;for(var k in L)spent+=L[k]||0;
+  return {total:total,net:total-spent,cost:total>0?spent/total:0,lines:L,own:own.slice(),status:own.length?status:null,
+    ownRev:ownRev,loss:loss,rentFinalUsed:best.used.length>0,
+    over:own.length>0&&((status==="ae"&&ownRev>K.aeCap)||(status==="cpu"&&ownRev>K.cpuCap))};
+}
+function plan(p,streams,act,ignoreForeign,R_){
+  var K=R_||RULES,work=[],all=[],a=ACT[act]||ACT.other;
+  streams.forEach(function(x,i){if(x.kind==="work"&&x.annual>0)work.push(i)});
+  var live=streams.map(function(x){return x.kind==="work"&&!(x.annual>0)?{kind:"div",annual:0}:x});
+  for(var m=(1<<work.length)-1;m>=0;m--){
+    var own=work.filter(function(_,j){return m>>j&1});
+    if(!own.length){all.push(evalPlan(p,live,own,null,ignoreForeign,K));continue;}
+    PLAN_STATUS.forEach(function(st){
+      var el=st==="ae"?a[0]:st==="cpu"?a[1]:"ok";
+      if(el==="no"||(st==="cpu"&&el==="check"))return;
+      var r=evalPlan(p,live,own,st,ignoreForeign,K);r.check=el==="check";all.push(r);
+    });
+  }
+  all.sort(function(x,y){return Math.abs(y.net-x.net)>0.005?y.net-x.net:y.own.length-x.own.length});
+  var within=all.filter(function(r){return !r.over});
+  return {best:within[0]||null,list:within,overBest:all[0]&&all[0].over?all[0]:null};
+}
+
+function compute(p,R_){
+  var K=R_||RULES,rev=0,exAll=0,exMa=0,anyMa=false,comHi=0;
+  p.clients.forEach(function(c){
+    var x=Math.max(0,c.annual-K.clientLimit);rev+=c.annual;exAll+=x;
+    if(c.ma){exMa+=x;anyMa=true;}
+    comHi+=c.annual*(c.ma?p.portMa:p.portHi);
+  });
+  var costs=12*(p.internet+p.elec+p.soft+p.bank)+(p.car>0?p.vignette:0)+p.car*p.insRate;
+  function tier(t,v){v=Math.round(v*100)/100;for(var i=0;i<t.length;i++)if(v<=t[i][0])return t[i];}
+  function irOf(b){var t=tier(K.ir,b);return b*t[1]-t[2];}
+  function flat(excess,rate){
+    var tax=excess*K.clientRate,
+        ir=(rev-excess)*rate*(1-K.electronicCut*p.electronic),
+        amo=tier(K.amo,ir)[1],pen=amo*K.pensionX;
+    return {net:rev-tax-ir-amo-pen-costs,lines:{client:tax,ir:ir,amo:amo,pension:pen,costs:costs}};
+  }
+  function sarl(paid){
+    var gross=paid?p.salary*12:0,
+        er=Math.min(gross,K.cnssCap)*K.cnssEr+gross*K.otherEr,
+        ee=gross*K.ee-Math.max(0,gross-K.cnssCap)*K.eeCnss,
+        fees=p.acct+p.setup,
+        dep=p.car*K.depCar+p.furn/(1+K.vat)*K.depFurn+p.it/(1+K.vat)*K.depIt,
+        res=rev-costs-fees-gross-er-dep,
+        is=Math.max(0,res)*K.is,
+        dt=Math.max(0,res-is)*K.div,
+        ir=paid?irOf(gross-ee-Math.min(K.proMax,gross*K.proPct)):0,
+        self=paid?0:K.selfBase*(K.selfAmo+K.selfPension);
+    return {net:rev-costs-fees-er-ee-self-is-dt-ir,loss:res<0,
+      lines:{fees:fees,er:er,ee:ee,self:self,is:is,divtax:dt,irsal:ir,costs:costs}};
+  }
+  function rnr(){
+    var dep=p.car*K.depCar+p.furn*K.depFurn+p.it*K.depIt,
+        res=Math.max(0,rev-costs-p.acct-dep),
+        n=res<=50000?2:res<=100000?3:res<=150000?4:res<=200000?5:6,
+        self=n*K.selfBase*(K.selfAmo+K.selfPension),ir=irOf(res);
+    return {net:rev-costs-p.acct-self-ir,lines:{fees:p.acct,self:self,irnet:ir,costs:costs}};
+  }
+  function port(com){
+    var po=portage(rev-com,p.portKind,K),tax=po.salaried?scaleTax(salaryBase(po.gross,po.ee,K),K):0;
+    return {net:rev-com-costs-po.er-po.ee-tax,lines:{commission:com,portEr:po.er,portEe:po.ee,irsal:tax,costs:costs}};
+  }
+  return {rev:rev,costs:costs,exAll:exAll,exMa:exMa,anyMa:anyMa,
+    ae:flat(exAll,K.aeRate),aeNo:flat(exMa,K.aeRate),
+    cpu:flat(exAll,K.cpuCoef*K.cpuRate),cpuNo:flat(exMa,K.cpuCoef*K.cpuRate),
+    sarlPaid:sarl(true),sarlUnpaid:sarl(false),rnr:rnr(),
+    port:port(comHi),portLow:anyMa?null:port(rev*p.portLo)};
+}
+/* Activity: [AE, CPU] with ok = not named in the lists consulted, check = unsettled, no = excluded */
+var ACT={other:["ok","ok"],mgmt:["ok","check"],translator:["check","no"],it:["check","no"],expert:["no","no"],study:["no","no"],regulated:["no","no"]};
+if(typeof module!=="undefined")module.exports={compute:compute,plan:plan,RULES:RULES,ACT:ACT};
+</script>
+<script>
+"use strict";
+var T={
+fr:{title:"Quel statut pour votre activité de freelance au Maroc ?",sub:"Comparez ce qu'il vous reste par an selon le statut, avec les règles 2027.",
+priv:"Vos chiffres restent sur votre appareil : rien n'est envoyé ni enregistré. Si vous fermez ou rechargez la page, tout est effacé.",
+s1:"1. Votre activité",act:"Que faites-vous ?",other:"Autre prestation de services",mgmt:"Conseil en gestion / consultant",translator:"Traduction / interprétariat",it:"Travaux informatiques",expert:"Expert (dans un domaine)",study:"Bureau d'études / ingénieur-conseil",regulated:"Profession réglementée (avocat, médecin, architecte, comptable…)",
+scope:"Cet outil couvre les services, pas le commerce ni l'artisanat.",
+s2:"2. Vos clients",example:"Les chiffres affichés au départ sont des exemples inventés. Remplacez-les par les vôtres.",
+client:"Client",amount:"Montant par mois",months:"Mois payés dans l'année",cur:"Devise",mad:"Dirham (MAD)",fx:"Autre devise",usd:"Dollar américain (USD)",eur:"Euro (EUR)",norate:"saisissez le taux de change.",fxnote:"Taux proposé : {p} MAD. C'est la moyenne de deux prévisions de banques marocaines pour le début de 2027 (à 3 et 6 mois). Ce n'est qu'une estimation : vous pouvez saisir votre taux.",rate:"Taux : 1 unité = ? MAD",where:"Où est le client ?",abroad:"À l'étranger",morocco:"Au Maroc",add:"Ajouter un client",del:"Retirer",
+amountNote:"Montants hors TVA, avant toute commission.",electronic:"Part reçue par virement ou carte (%)",
+s3:"3. Vos dépenses",internet:"Internet, par mois",elec:"Électricité et eau, par mois",soft:"Logiciels et IA, par mois",bank:"Frais bancaires, par mois",car:"Prix de la voiture, TTC (0 = aucune)",insRate:"Assurance auto (% du prix, par an)",vignette:"Vignette, par an",furn:"Mobilier de bureau, TTC",itq:"Équipement informatique, TTC",
+s4:"Réglages (société et intermédiaire)",acct:"Comptable, par an",setup:"Création de société (année 1)",paid:"SARL AU : verser un salaire au gérant ?",yes:"Oui",no:"Non",salary:"Salaire brut du gérant, par mois (minimum 3 422,72)",portHi:"Intermédiaire, client étranger (%)",portLo:"Intermédiaire, taux réduit, client étranger (%)",portMa:"Intermédiaire, client au Maroc (%)",
+res:"Ce qu'il vous reste sur un an",disclaimer:"Estimation pour comprendre, pas un conseil fiscal.",rev:"Total payé par vos clients",before:"Avant l'achat de la voiture et de l'équipement.",
+ae:"Auto-entrepreneur",cpu:"CPU (contribution professionnelle unique)",sarl:"SARL AU (société à un seul associé)",sarlPaid:"Gérant avec salaire",sarlUnpaid:"Gérant sans salaire",rnr:"RNR (impôt sur le bénéfice réel)",port:"Intermédiaire (portage)",portLow:"Intermédiaire, taux réduit",
+best:"Le plus élevé parmi les statuts possibles",excluded:"Activité exclue de ce statut",check:"À vérifier : votre activité n'est pas clairement autorisée",over:"Au-dessus du plafond annuel : le statut se perd après deux années de suite",loss:"Société en perte cette année",
+withTax:"Avec la taxe de 20 % sur ce que chaque client paie au-delà de 100 000 MAD par an.",unread:"Valeur non comprise, comptée comme 0 : {f} « {v} ».",m12:"au-delà de 12 mois, seuls 12 sont comptés.",minw:"Salaire sous le minimum : 3 422,72 MAD est utilisé.",noLow:"Le taux réduit d'intermédiaire n'est pas affiché quand un client est au Maroc.",without:"Si cette taxe ne s'applique pas à un client étranger :",unsettled:"Règle non tranchée pour un client étranger sans présence au Maroc.",
+exTitle:"Taxe de 20 % par client",exNone:"Aucun client ne dépasse 100 000 MAD par an.",exLine:"{n} : {a} MAD au-delà de 100 000, soit {t} MAD de taxe.",
+portWarn:"Ce n'est pas un statut. Seule la commission est comptée. L'argent reste un revenu imposable : s'il n'est pas déclaré, impôt, majorations et pénalités peuvent être réclamés. Pas d'assurance maladie, pas de retraite, pas de preuve de revenu, et vous dépendez de l'intermédiaire.",
+detail:"Voir le calcul",lRev:"Total payé par les clients",client_:"Taxe de 20 % (part au-dessus de 100 000 par client)",ir:"Impôt forfaitaire",amo:"Assurance maladie (AMO)",pension:"Retraite (1,57 × AMO ; prélèvement réel non confirmé)",costs:"Vos dépenses courantes",fees:"Comptable et création",er:"Cotisations sociales payées par la société",ee:"Cotisations sociales retenues sur le salaire",self:"Cotisations d'indépendant (assurance maladie et retraite)",is:"Impôt sur les sociétés (20 %)",divtax:"Impôt sur les dividendes (10 %)",irsal:"Impôt sur le salaire",irnet:"Impôt sur le revenu (barème)",commission:"Commission de l'intermédiaire",left:"Il vous reste",
+fae:"Impôt = (total − part au-delà de 100 000 par client) × 1 %, divisé par deux pour la part reçue par virement ou carte.",fcpu:"Impôt = (total − part au-delà de 100 000 par client) × 20 % × 10 %, divisé par deux pour la part reçue par virement ou carte.",fsarl:"Bénéfice = total − dépenses − comptable et création − salaire − cotisations de la société − amortissements. Le reste après impôt est supposé distribué.",frnr:"Bénéfice = total − dépenses − comptable − amortissements. Barème de l'impôt sur le revenu.",fport:"Total − commission − cotisations et impôt sur le salaire (si bulletin de paie) − dépenses.",
+notIn:"Non compris : carburant, achat de la voiture et de l'équipement, TVA récupérable par la société (une seule fois), cotisation minimale après 36 mois, plafond d'amortissement d'une voiture à 400 000 MAD, pénalités.",
+learn:"Comprendre",q6:"Dépasser le plafond de l\'auto-entrepreneur une année ne fait pas perdre le statut",a6:"Vous ne le perdez que si vous dépassez le plafond deux années de suite (500 000 MAD pour le commerce, l\'industrie et l\'artisanat ; 200 000 MAD pour les services). Texte officiel : « L\'option pour le régime de l\'auto-entrepreneur reste valable tant que le chiffre d\'affaires encaissé n\'a pas dépassé pendant deux années consécutives les limites de 500 000 DH et 200 000 DH. » Source : <a href=\'https://www.tax.gov.ma/wps/wcm/connect/631b0232-3f9d-4d12-a8c9-053ccc921bce/Guide__AE+_FR+_2026.pdf?MOD=AJPERES\' target=\'_blank\' rel=\'noopener noreferrer\'>guide 2026 de la Direction Générale des Impôts</a>, qui applique l\'article 43-4° du <a href=\'https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf\' target=\'_blank\' rel=\'noopener noreferrer\'>Code général des impôts</a>. Après ces deux années, vous passez au résultat net réel l\'année suivante, sauf si vous choisissez à temps un autre régime, comme la CPU.",
+q1:"L'impôt sur le revenu par tranches",a1:"Chaque tranche a son taux : 0 % jusqu'à 60 000 MAD, 10 % jusqu'à 80 000, 20 % jusqu'à 100 000, 34 % jusqu'à 180 000, 37 % au-delà. Être « à 37 % » veut dire que seule la part au-dessus de 180 000 est taxée à 37 %.",
+q2:"Le coefficient de la CPU",a2:"L'administration suppose que 20 % de votre chiffre d'affaires est un bénéfice (pour « autres prestations de services »), puis le taxe à 10 %. S'ajoutent l'assurance maladie et la retraite. Vos dépenses réelles ne changent rien.",
+q3:"Voiture et TVA",a3:"Une société ne récupère pas la TVA sur une voiture de tourisme. Elle peut la récupérer sur un ordinateur ou du mobilier.",
+q4:"Déductible ne veut pas dire remboursé",a4:"Une dépense de 10 000 MAD déduite à 20 % vous fait économiser 2 000 MAD. Elle vous coûte encore 8 000.",
+q5:"Clients à l'étranger",a5:"L'argent d'une prestation exportée doit être rapatrié au Maroc dans les 90 jours. Jusqu'à 70 % peuvent ensuite rester sur un compte en devises ou en dirhams convertibles.",
+src:"Sources et date de vérification",checked:"Vérifié le",wt:"Bienvenue",w1:"Cet outil vous aide à voir ce que chaque régime fiscal vous coûte (impôts, cotisations, frais divers) et le bénéfice qui vous revient, selon votre activité et vos revenus.",w2:"Vous pouvez ainsi estimer la solution optimale selon vos priorités : avoir un maximum de cash disponible à court terme, ou préparer une dépense importante pour votre travail en tenant compte de sa déductibilité, par exemple.",w3:"Retraite : le simulateur ne compte que les cotisations obligatoires à la CNSS.",w4:"En portage, les cotisations sont comptées seulement si l'intermédiaire vous salarie avec un bulletin de paie. Sans bulletin de paie : ni assurance maladie ni retraite.",wok:"J'ai compris",lfTitle:"Ce qui change en 2027",lfIntro:"Loi de finances n° 60-26, publiée le 11 décembre 2026. Touchez un régime pour voir les changements.",srcNote:"La règle du client unique, la réduction pour paiements électroniques et le barème ont été vérifiés dans la traduction officielle du Bulletin officiel. Les dividendes et certaines anciennes valeurs viennent d'une synthèse de cabinet. La circulaire d'application n'a pas été lue."},
+en:{title:"Which status for your freelance work in Morocco?",sub:"Compare what you keep in a year under each status, using the 2027 rules.",
+priv:"Your figures stay on your device: nothing is sent or saved. If you close or reload the page, everything is erased.",
+s1:"1. Your activity",act:"What do you do?",other:"Other service work",mgmt:"Management consulting / consultant",translator:"Translation / interpreting",it:"IT work",expert:"Expert (in a field)",study:"Engineering or study office / consulting engineer",regulated:"Regulated profession (lawyer, doctor, architect, accountant…)",
+scope:"This tool covers services, not trade or crafts.",
+s2:"2. Your clients",example:"The starting figures are invented examples. Replace them with yours.",
+client:"Client",amount:"Amount per month",months:"Months paid in the year",cur:"Currency",mad:"Dirham (MAD)",fx:"Other currency",usd:"US dollar (USD)",eur:"Euro (EUR)",norate:"enter the exchange rate.",fxnote:"Suggested rate: MAD {p}. It is the average of two Moroccan bank forecasts for early 2027 (3 and 6 months ahead). It is only an estimate: you can enter your own rate.",rate:"Rate: 1 unit = ? MAD",where:"Where is the client?",abroad:"Abroad",morocco:"In Morocco",add:"Add a client",del:"Remove",
+amountNote:"Amounts without VAT, before any commission.",electronic:"Share received by bank transfer or card (%)",
+s3:"3. Your costs",internet:"Internet, per month",elec:"Electricity and water, per month",soft:"Software and AI, per month",bank:"Bank fees, per month",car:"Car price, VAT included (0 = none)",insRate:"Car insurance (% of price, per year)",vignette:"Yearly road tax",furn:"Office furniture, VAT included",itq:"Computer equipment, VAT included",
+s4:"Settings (company and intermediary)",acct:"Accountant, per year",setup:"Company creation (year 1)",paid:"SARL AU: pay the manager a salary?",yes:"Yes",no:"No",salary:"Manager's gross salary per month (minimum 3,422.72)",portHi:"Intermediary, foreign client (%)",portLo:"Intermediary, reduced rate, foreign client (%)",portMa:"Intermediary, client in Morocco (%)",
+res:"What you keep over one year",disclaimer:"An estimate to help you understand, not tax advice.",rev:"Total paid by your clients",before:"Before buying the car and equipment.",
+ae:"Auto-entrepreneur",cpu:"CPU (single professional contribution)",sarl:"SARL AU (one-person company)",sarlPaid:"Manager with a salary",sarlUnpaid:"Manager without a salary",rnr:"RNR (tax on actual profit)",port:"Intermediary (portage)",portLow:"Intermediary, reduced rate",
+best:"Highest among the statuses open to you",excluded:"Your activity is excluded from this status",check:"To check: your activity is not clearly allowed",over:"Above the yearly ceiling: the status is lost after two years in a row",loss:"The company makes a loss this year",
+withTax:"Includes the 20% tax on what each client pays above MAD 100,000 a year.",unread:"Value not understood, counted as 0: {f} “{v}”.",m12:"more than 12 months entered, only 12 are counted.",minw:"Salary below the minimum: MAD 3,422.72 is used.",noLow:"The reduced intermediary rate is not shown when a client is in Morocco.",without:"If that tax does not apply to a foreign client:",unsettled:"Unsettled rule for a foreign client with no presence in Morocco.",
+exTitle:"20% tax per client",exNone:"No client pays more than MAD 100,000 a year.",exLine:"{n}: MAD {a} above 100,000, so MAD {t} of tax.",
+portWarn:"This is not a status. Only the commission is counted. The money is still taxable income: if it is not declared, tax, surcharges and penalties can be claimed. No health insurance, no pension, no proof of income, and you depend on the intermediary.",
+detail:"Show the calculation",lRev:"Total paid by clients",client_:"20% tax (part above 100,000 per client)",ir:"Flat income tax",amo:"Health insurance (AMO)",pension:"Pension (1.57 × AMO; actual collection not confirmed)",costs:"Your running costs",fees:"Accountant and creation",er:"Social contributions paid by the company",ee:"Social contributions taken from the salary",self:"Self-employed contributions (health and pension)",is:"Company tax (20%)",divtax:"Dividend tax (10%)",irsal:"Tax on the salary",irnet:"Income tax (brackets)",commission:"Intermediary's commission",left:"You keep",
+fae:"Tax = (total − part above 100,000 per client) × 1%, halved for the share received by transfer or card.",fcpu:"Tax = (total − part above 100,000 per client) × 20% × 10%, halved for the share received by transfer or card.",fsarl:"Profit = total − costs − accountant and creation − salary − company contributions − depreciation. What is left after tax is assumed paid out to you.",frnr:"Profit = total − costs − accountant − depreciation. Income tax brackets apply.",fport:"Total − commission − contributions and salary tax (if payslip) − costs.",
+notIn:"Not included: fuel, buying the car and equipment, VAT the company can recover (once), minimum tax after 36 months, the MAD 400,000 cap on car depreciation, penalties.",
+learn:"Understand",q6:"Going over the auto-entrepreneur ceiling in one year does not end the status",a6:"You lose it only after two years in a row above the ceiling (MAD 500,000 for trade, industry and crafts; MAD 200,000 for services). Official wording, in French: « L\'option pour le régime de l\'auto-entrepreneur reste valable tant que le chiffre d\'affaires encaissé n\'a pas dépassé pendant deux années consécutives les limites de 500 000 DH et 200 000 DH. » Source: <a href=\'https://www.tax.gov.ma/wps/wcm/connect/631b0232-3f9d-4d12-a8c9-053ccc921bce/Guide__AE+_FR+_2026.pdf?MOD=AJPERES\' target=\'_blank\' rel=\'noopener noreferrer\'>2026 guide of the tax administration (DGI)</a>, which applies article 43-4° of the <a href=\'https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf\' target=\'_blank\' rel=\'noopener noreferrer\'>General Tax Code</a>. After those two years, you move to tax on actual profit (RNR) the following year, unless you choose another regime in time, such as CPU.",
+q1:"Income tax brackets",a1:"Each slice has its own rate: 0% up to MAD 60,000, 10% up to 80,000, 20% up to 100,000, 34% up to 180,000, 37% above. Being “at 37%” means only the part above 180,000 is taxed at 37%.",
+q2:"The CPU coefficient",a2:"The tax office assumes 20% of your revenue is profit (for “other services”), then taxes it at 10%. Health insurance and pension are added. Your real costs change nothing.",
+q3:"Cars and VAT",a3:"A company cannot recover VAT on a passenger car. It can recover it on a computer or furniture.",
+q4:"Deductible does not mean refunded",a4:"A MAD 10,000 expense deducted at 20% saves you MAD 2,000. It still costs you 8,000.",
+q5:"Foreign clients",a5:"Money from exported services must be brought back to Morocco within 90 days. Up to 70% may then stay in a foreign-currency or convertible-dirham account.",
+src:"Sources and last check",checked:"Checked on",wt:"Welcome",w1:"This tool shows you what each tax status costs (taxes, social contributions and other expenses) and how much money you keep, based on your activity and income.",w2:"It helps you find the best option for your priorities. For example, you may want as much cash as possible in the short term, or you may be planning a large purchase for your work and want to know if you can deduct it.",w3:"Retirement: the simulator only includes the mandatory CNSS contributions.",w4:"With portage, contributions are only counted if the intermediary pays you a salary with a payslip. Without a payslip, you have no health insurance and no pension.",wok:"Got it",lfTitle:"What changes in 2027",lfIntro:"Finance law no. 60-26, published on 11 December 2026. Tap a regime to see the changes.",srcNote:"The single-client rule, the electronic payment reduction and the tax brackets were checked in the official translation of the Official Gazette. Dividends and some old values come from an accounting firm's summary. The implementing circular was not read."}};
+/* Key changes in finance law 60-26, per regime: [name, [points]] */
+var LF={fr:[
+["Auto-entrepreneur",["Prestations de services : quand un même client vous paie plus de 100 000 MAD dans l'année, il retient lui-même un impôt sur la somme qui dépasse, et vous verse le reste. Avant 2027, le seuil était de 80 000 MAD.","Le taux de cette retenue passe de 30 % à 20 % (articles 42 bis et 73).","Nouveau, de 2027 à 2031 : sur les sommes payées par voie électronique, l'impôt n'est calculé que sur la moitié (article 247).","Aucun changement trouvé pour l'impôt de 1 % sur les services ni pour le plafond de 200 000 MAD par an."]],
+["CPU (contribution professionnelle unique)",["Même règle que pour l'auto-entrepreneur : au-delà de 100 000 MAD par an payés par un même client pour des services (80 000 MAD avant 2027), le client retient un impôt de 20 % (30 % avant 2027). Articles 40 et 73.","Comme pour l'auto-entrepreneur, de 2027 à 2031, l'impôt sur les sommes payées par voie électronique n'est calculé que sur la moitié (article 247).","Aucun changement trouvé pour le taux de 10 % ni pour le plafond de 500 000 MAD par an pour les services."]],
+["SARL AU (société à un seul associé)",["Impôt sur les sociétés : 20 % tant que le bénéfice net reste inférieur à 100 millions de dirhams par an. Le seuil porte sur le bénéfice, c'est-à-dire ce qui reste après les dépenses, et non sur les ventes. Certains secteurs paient davantage (banques, assurances, ciment, grands distributeurs de carburant).","Dividendes, c'est-à-dire le bénéfice que la société vous verse : l'impôt passe de 11,25 % à 10 % en 2027. Une loi antérieure avait déjà prévu cette baisse.","Sur le salaire que la société vous verse, il n'y a pas d'impôt jusqu'à 60 000 MAD par an (40 000 MAD avant 2027).","Avant de calculer l'impôt sur un salaire, on retire 45 % pour les frais professionnels, dans la limite de 35 000 MAD."]],
+["RNR (résultat net réel : impôt sur votre bénéfice réel)",["Il n'y a pas d'impôt sur le revenu jusqu'à 60 000 MAD de bénéfice par an (40 000 MAD avant 2027). Au-dessus, les tranches sont taxées à 10 %, 20 % et 34 %, puis 37 % au-delà de 180 000 MAD (article 73).","La réduction d'impôt par personne à charge passe de 600 à 700 MAD, et son maximum de 3 600 à 4 200 MAD. Le simulateur n'en tient pas compte.","La réduction pour les paiements électroniques ne s'applique pas au RNR."]]],
+en:[
+["Auto-entrepreneur",["If one client pays you for services, that client keeps back tax on what goes above MAD 100,000 in a year (compared with MAD 80,000 before 2027).","The tax kept back is 20% (compared with 30% before 2027). Articles 42 bis and 73.","New, from 2027 to 2031: when a client pays you electronically, tax is worked out on only half of that money. Article 247.","The 1% tax on services and the MAD 200,000 yearly ceiling: no change found."]],
+["CPU (single professional contribution)",["As for auto-entrepreneurs: if one client pays you for services, that client keeps back tax on what goes above MAD 100,000 in a year (compared with MAD 80,000 before 2027). The tax kept back is 20% (compared with 30% before 2027). Articles 40 and 73.","As for auto-entrepreneurs, from 2027 to 2031: when a client pays you electronically, the amount tax is worked out on is halved for that money. Article 247.","The 10% rate and the MAD 500,000 yearly ceiling for services: no change found."]],
+["SARL AU (one-owner limited company)",["Company tax: 20% if the company's net profit is under 100 million dirhams a year. Profit is what is left after expenses: there is no sales threshold. Some sectors pay more (banks, insurers, cement, large fuel distributors).","Dividends (profit the company pays to you): the tax is 10% in 2027 (compared with 11.25% before 2027). An earlier law had already decided this cut.","Salary the company pays you: no tax up to MAD 60,000 a year (compared with MAD 40,000 before 2027).","On a salary, the share taken off for work expenses before tax is 45%, up to MAD 35,000."]],
+["RNR (tax on your actual profit)",["No income tax up to MAD 60,000 of profit a year (compared with MAD 40,000 before 2027). Above that, each slice is taxed at 10%, 20%, 34%, then 37% above MAD 180,000. Article 73.","Tax reduction per dependant: MAD 700 (compared with MAD 600 before 2027), up to MAD 4,200 (compared with MAD 3,600 before 2027). The simulator does not count it.","The reduction for electronic payments does not apply to RNR."]]]};
+var BO=[["Bulletin officiel n° 7568 bis, traduction officielle en français (PDF)","Official Gazette no. 7568 bis, official French translation (PDF)","https://www.finances.gov.ma/Publication/db/2027/BO_7568-bis_Fr.pdf"],["Le même Bulletin en arabe, le texte qui fait foi (PDF, sgg.gov.ma)","The same issue in Arabic, the legally binding text (PDF, sgg.gov.ma)","https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7568-bis_Ar.pdf"]];
+Object.assign(T.fr,{"plTitle": "Plusieurs revenus : trouver la meilleure combinaison", "plIntro": "Ajoutez jusqu'à 3 revenus sur une année, puis touchez le bouton. La meilleure combinaison est celle qui vous laisse le plus d'argent.", "income": "Revenu", "addIncome": "Ajouter un revenu", "kind": "Type de revenu", "k_work": "Mon travail (service)", "k_rent": "Loyer", "k_div": "Dividendes", "k_int": "Intérêts", "k_shares": "Gain sur actions cotées", "a_rent": "Loyers encaissés sur l'année (MAD)", "tenant": "Qui est le locataire ?", "tenantP": "Un particulier", "tenantC": "Une société ou un professionnel", "a_div": "Dividendes bruts sur l'année (MAD)", "a_int": "Intérêts bruts sur l'année (MAD)", "a_shares": "Gain net sur l'année (MAD)", "a_sales": "Total des ventes d'actions sur l'année (MAD)", "n_work": "Comptez un client différent par revenu.", "n_rent": "Logement ou local loué vide. La location meublée suit d'autres règles.", "n_div": "Dividendes d'une société marocaine.", "n_int": "Intérêts d'un placement au Maroc (hors comptes d'épargne exonérés).", "n_shares": "Actions cotées à la Bourse de Casablanca.", "plUses": "Le calcul reprend votre activité, vos dépenses et vos réglages d'intermédiaire saisis plus haut. Les clients saisis plus haut ne sont pas ajoutés.", "go": "Trouver la meilleure combinaison", "bestTitle": "Votre meilleure combinaison", "close": "Fermer", "noData": "Saisissez au moins un montant.", "noFit": "Aucune combinaison ne respecte les plafonds et les exclusions avec ces réglages.", "r_ae": "Auto-entrepreneur", "r_cpu": "CPU", "r_sarl": "SARL AU", "r_rnr": "Résultat net réel", "r_port": "Intermédiaire (portage)", "r_rent": "Barème de l'impôt sur le revenu", "r_rent20": "Option 20 % définitifs", "r_div": "10 % retenus à la source", "r_int": "Impôt sur les intérêts", "r_shares": "15 % sur la part imposable", "leftOf": "vous restent sur {t} dans l'année", "costRate": "Taux de charge global", "portPlan": "Portage : la société d'intermédiaire doit vous établir un bulletin de paie. Vous dépendez d'elle. Vérifiez son contrat.", "cashNote": "Montant avant impôt sur la part en espèces, donc pas comparable aux autres. Cet argent reste imposable : s'il n'est pas déclaré, impôt et pénalités peuvent être réclamés. Pas d'assurance maladie, pas de retraite, pas de preuve de revenu.", "cashTitle": "Portage en espèces, sans bulletin de paie (non classé)", "sure": "Meilleure option sans point à vérifier", "others": "Les suivantes", "less": "{d} de moins", "overTitle": "Possible une seule année", "overNote": "Le plafond est dépassé. Le statut est conservé la première année, mais perdu après deux années de suite au-dessus.", "foreignTitle": "Si la règle du client unique ne s'applique pas à l'étranger", "planNotes": "Un seul statut pour tout votre travail : le Code prévoit le choix d'un régime (notre lecture). Intérêts au résultat net réel : ajoutés au barème. Charges de famille non comptées.", "unreadShort": "« {v} » n'a pas été compris.", "portKind": "Contrat avec l'intermédiaire", "pk_share": "Avec bulletin de paie : cotisations et impôt pris sur ma part", "pk_top": "Salaire, charges patronales non prises sur ma part", "pk_none": "En espèces, sans bulletin de paie : commission seule", "portSal": "Ce n'est pas un statut : l'intermédiaire vous emploie et vous verse un salaire. Cotisations et impôt sur le salaire sont comptés ici. Vous dépendez de lui : vérifiez le contrat et le bulletin de paie.", "L_client": "Impôt de 20 % sur le client unique", "L_ir": "Impôt du statut", "L_amo": "Assurance maladie (indépendant)", "L_pension": "Retraite (indépendant)", "L_fees": "Comptable et création", "L_er": "Charges patronales (SARL)", "L_ee": "Cotisations sur votre salaire (SARL)", "L_self": "Cotisations d'indépendant", "L_is": "Impôt sur les sociétés", "L_divtax": "Impôt sur vos dividendes de SARL", "L_commission": "Commission de l'intermédiaire", "L_portEr": "Charges patronales (portage)", "L_portEe": "Cotisations salariales (portage)", "L_scale": "Impôt sur le revenu au barème", "L_rentFinal": "Impôt sur les loyers (20 %)", "L_divs": "Impôt sur les dividendes reçus", "L_intr": "Impôt sur les intérêts", "L_shares": "Impôt sur le gain en actions", "L_costs": "Dépenses", "portEr": "Charges patronales", "portEe": "Cotisations salariales"});
+Object.assign(T.en,{"plTitle": "Several incomes: find the best combination", "plIntro": "Add up to 3 incomes for one year, then press the button. The best combination is the one that leaves you the most money.", "income": "Income", "addIncome": "Add an income", "kind": "Type of income", "k_work": "My own work (service)", "k_rent": "Rent", "k_div": "Dividends", "k_int": "Interest", "k_shares": "Gain on listed shares", "a_rent": "Rent received in the year (MAD)", "tenant": "Who is the tenant?", "tenantP": "A private person", "tenantC": "A company or professional", "a_div": "Gross dividends in the year (MAD)", "a_int": "Gross interest in the year (MAD)", "a_shares": "Net gain in the year (MAD)", "a_sales": "Total share sales in the year (MAD)", "n_work": "Count a different client for each income.", "n_rent": "Home or premises rented unfurnished. Furnished rentals follow other rules.", "n_div": "Dividends from a Moroccan company.", "n_int": "Interest from an investment in Morocco (not tax-exempt savings accounts).", "n_shares": "Shares listed on the Casablanca Stock Exchange.", "plUses": "The calculation uses your activity, costs and intermediary settings entered above. The clients entered above are not added.", "go": "Find the best combination", "bestTitle": "Your best combination", "close": "Close", "noData": "Enter at least one amount.", "noFit": "No combination fits the ceilings and exclusions with these settings.", "r_ae": "Auto-entrepreneur", "r_cpu": "CPU", "r_sarl": "SARL AU", "r_rnr": "Tax on actual profit (RNR)", "r_port": "Intermediary (portage)", "r_rent": "Income tax brackets", "r_rent20": "20 % final tax option", "r_div": "10 % taken at source", "r_int": "Tax on interest", "r_shares": "15 % on the taxable part", "leftOf": "left out of {t} in the year", "costRate": "Total cost rate", "portPlan": "Portage: the intermediary company must give you a payslip. You depend on it. Check its contract.", "cashNote": "This amount is before tax on the cash part, so it cannot be compared with the others. The money is still taxable: if it is not declared, tax and penalties can be claimed. No health insurance, no pension, no proof of income.", "cashTitle": "Cash portage, no payslip (not ranked)", "sure": "Best option with nothing to check", "others": "Next best", "less": "{d} less", "overTitle": "Possible for one year only", "overNote": "This goes over the ceiling. You keep the status the first year, but lose it after two years in a row above.", "foreignTitle": "If the single-client rule does not apply abroad", "planNotes": "One status for all your own work: the Code provides for choosing one regime (our reading). Interest under RNR: added to the brackets. Family deductions not counted.", "unreadShort": "“{v}” was not understood.", "portKind": "Contract with the intermediary", "pk_share": "With a payslip: contributions and tax taken from my share", "pk_top": "Salary, employer charges not taken from my share", "pk_none": "Cash, no payslip: commission only", "portSal": "This is not a status: the intermediary employs you and pays you a salary. Contributions and salary tax are counted here. You depend on it: check the contract and the payslip.", "L_client": "20 % single-client tax", "L_ir": "Tax under the status", "L_amo": "Health insurance (self-employed)", "L_pension": "Pension (self-employed)", "L_fees": "Accountant and set-up", "L_er": "Employer charges (SARL)", "L_ee": "Contributions on your salary (SARL)", "L_self": "Self-employed contributions", "L_is": "Company tax", "L_divtax": "Tax on your SARL dividends", "L_commission": "Intermediary commission", "L_portEr": "Employer charges (portage)", "L_portEe": "Employee contributions (portage)", "L_scale": "Income tax at the brackets", "L_rentFinal": "Tax on rent (20 %)", "L_divs": "Tax on dividends received", "L_intr": "Tax on interest", "L_shares": "Tax on share gains", "L_costs": "Costs", "portEr": "Employer charges", "portEe": "Employee contributions"});
+Object.assign(T.fr,{"tab_compare": "Comparer les statuts", "tab_plan": "Combiner mes revenus", "tab_info": "Infos et sources", "costSum": "Mes dépenses et réglages (dépenses : {c} par an)", "unsure": "Non retenue : votre activité n'est pas clairement autorisée", "cpuSkip": "La CPU n'est pas proposée : votre activité n'y est pas clairement autorisée.", "others": "Autres options", "know": "À savoir", "plUses": "Les clients saisis dans « Comparer les statuts » ne sont pas repris ici.", "s2": "Vos clients", "res": "Ce qu'il vous reste sur un an"});
+Object.assign(T.en,{"tab_compare": "Compare statuses", "tab_plan": "Combine incomes", "tab_info": "Info and sources", "costSum": "My costs and settings (costs: {c} a year)", "unsure": "Left out: your activity is not clearly allowed", "cpuSkip": "CPU is not offered: your activity is not clearly allowed under it.", "others": "Other options", "know": "Good to know", "plUses": "The clients you entered under “Compare statuses” are not included here.", "s2": "Your clients", "res": "What you keep over one year"});
+Object.assign(T.fr,{"tab_main": "Mes revenus", "s2": "Vos revenus sur un an", "listIntro": "Ajoutez jusqu'à 3 revenus : vos clients, mais aussi un loyer, des dividendes, des intérêts ou un gain en actions. Le premier montant est un exemple : remplacez-le. Montants hors TVA, avant toute commission.", "go": "Meilleure combinaison", "noWork": "Ajoutez un revenu de type « Mon travail » pour comparer les statuts.", "passiveOut": "La comparaison porte sur votre travail seulement. Vos autres revenus sont comptés dans « Meilleure combinaison ».", "totalInc": "Total des revenus"});
+Object.assign(T.en,{"tab_main": "My income", "s2": "Your income for the year", "listIntro": "Add up to 3 incomes: your clients, and also rent, dividends, interest or a gain on shares. The first amount is an example, so replace it with yours. Enter amounts without VAT, before any commission.", "go": "Best combination", "noWork": "Add a “My own work” income to compare statuses.", "passiveOut": "The comparison covers your work only. Your other income is counted under “Best combination”.", "totalInc": "Total income"});
+Object.assign(T.fr,{"title": "Quel statut choisir pour travailler en freelance au Maroc ?", "sub": "Voyez combien il vous reste à la fin de l'année avec chaque statut, selon les règles de 2027.", "priv": "Vos chiffres ne quittent pas votre appareil. Rien n'est envoyé ni enregistré : si vous fermez ou rechargez la page, tout s'efface.", "act": "Quelle est votre activité ?", "other": "Autre prestation de services", "mgmt": "Conseil en gestion / consultant", "regulated": "Profession réglementée (avocat, médecin, architecte, comptable…)", "scope": "Cet outil concerne les prestations de services. Il ne traite ni le commerce ni l'artisanat.", "listIntro": "Vous pouvez saisir jusqu'à 3 revenus : vos clients, mais aussi un loyer, des dividendes, des intérêts ou un gain sur des actions. Le premier montant n'est qu'un exemple, remplacez-le par le vôtre. Indiquez les montants hors TVA, avant toute commission.", "norate": "indiquez le taux de change.", "fxnote": "Taux proposé : {p} MAD. Il s'agit de la moyenne des prévisions de deux banques marocaines pour le début de 2027. Ce n'est qu'une estimation, et vous pouvez saisir votre propre taux.", "rate": "Taux de change (valeur de 1 unité en MAD)", "n_work": "Chaque revenu de ce type est compté comme un client différent.", "n_rent": "Pour un logement ou un local loué vide. La location meublée obéit à d'autres règles.", "n_div": "Pour les dividendes versés par une société marocaine.", "n_int": "Pour les intérêts d'un placement au Maroc. Les comptes d'épargne exonérés ne sont pas concernés.", "n_shares": "Pour les actions cotées à la Bourse de Casablanca.", "electronic": "Part de vos revenus reçue par virement ou par carte (%)", "internet": "Internet (par mois)", "elec": "Électricité et eau (par mois)", "soft": "Logiciels et outils d'IA (par mois)", "bank": "Frais bancaires (par mois)", "car": "Prix de la voiture TTC (0 si vous n'en achetez pas)", "insRate": "Assurance auto (en % du prix, par an)", "vignette": "Vignette (par an)", "furn": "Mobilier de bureau (TTC)", "itq": "Matériel informatique (TTC)", "s4": "Réglages pour la société (SARL AU)", "acct": "Comptable (par an)", "setup": "Frais de création de la société (la 1re année)", "paid": "La société vous verse-t-elle un salaire ?", "salary": "Votre salaire brut par mois (au moins 3 422,72 MAD)", "costSum": "Mes dépenses et réglages (dépenses : {c} par an)", "portKind": "Comment la société de portage vous paie-t-elle ?", "pk_share": "Avec un bulletin de paie : cotisations et impôt sont déduits de ma part", "pk_none": "En espèces, sans bulletin de paie : seule la commission est déduite", "portHi": "Commission de portage, client à l'étranger (%)", "portLo": "Commission réduite, client à l'étranger (%)", "portMa": "Commission de portage, client au Maroc (%)", "w4": "En portage, les cotisations ne sont comptées que si la société vous salarie avec un bulletin de paie. Sans bulletin de paie, vous n'avez ni assurance maladie ni retraite.", "portSal": "Le portage n'est pas un statut fiscal. La société de portage vous emploie et vous verse un salaire : les cotisations et l'impôt sur ce salaire sont comptés ici. Comme vous dépendez d'elle, vérifiez bien le contrat et le bulletin de paie.", "portWarn": "Le portage n'est pas un statut fiscal. Ici, seule la commission est comptée. L'argent reçu reste imposable : si vous ne le déclarez pas, l'administration peut vous réclamer l'impôt, avec des majorations et des pénalités. Vous n'avez ni assurance maladie, ni retraite, ni justificatif de revenu, et vous dépendez de l'intermédiaire.", "disclaimer": "Ces chiffres sont des estimations pour vous aider à comprendre. Ce n'est pas un conseil fiscal.", "rev": "Total payé par vos clients", "before": "Les achats de voiture et de matériel ne sont pas encore déduits.", "best": "Celui qui vous laisse le plus", "excluded": "Ce statut n'est pas ouvert à votre activité", "unsure": "Écarté : il n'est pas certain que votre activité soit autorisée", "check": "À vérifier : il n'est pas certain que votre activité soit autorisée", "over": "Plafond annuel dépassé : au bout de deux années de suite, vous perdez ce statut", "loss": "La société perd de l'argent cette année", "withTax": "Ce montant tient compte de la taxe de 20 % sur ce qu'un même client vous paie au-delà de 100 000 MAD par an.", "without": "Si cette taxe ne s'applique pas à un client étranger :", "unsettled": "On ne sait pas encore si la règle vise un client étranger qui n'a aucune présence au Maroc.", "unread": "Le champ « {f} » contient « {v} », qui n'a pas été compris : il compte pour 0.", "unreadShort": "« {v} » n'a pas été compris.", "m12": "une année compte 12 mois, les mois en plus sont ignorés.", "minw": "Le salaire saisi est inférieur au minimum : le calcul utilise 3 422,72 MAD.", "noLow": "La commission réduite ne s'affiche pas lorsqu'un client se trouve au Maroc.", "exTitle": "La taxe de 20 % client par client", "exNone": "Aucun client ne vous paie plus de 100 000 MAD par an.", "exLine": "{n} : {a} MAD au-delà de 100 000, soit {t} MAD de taxe.", "noWork": "Pour comparer les statuts, ajoutez un revenu de type « Mon travail ».", "passiveOut": "Cette comparaison ne porte que sur votre travail. Pour tenir compte de vos autres revenus, touchez « Meilleure combinaison ».", "detail": "Voir le détail du calcul", "lRev": "Total payé par les clients", "client_": "Taxe de 20 % (sur ce qu'un client paie au-delà de 100 000)", "pension": "Retraite (1,57 fois l'AMO ; on ne sait pas si elle est réellement prélevée)", "self": "Cotisations de travailleur indépendant (assurance maladie et retraite)", "costs": "Vos dépenses courantes", "fees": "Comptable et frais de création", "fae": "Impôt : 1 % de vos revenus, sans compter la part taxée à 20 %. Il est réduit de moitié sur les sommes reçues par virement ou par carte.", "fcpu": "Impôt : on retient 20 % de vos revenus comme bénéfice (sans compter la part taxée à 20 %), puis on le taxe à 10 %. Il est réduit de moitié sur les sommes reçues par virement ou par carte.", "fsarl": "Bénéfice de la société : vos revenus, moins les dépenses, le comptable, les frais de création, votre salaire, les charges patronales et l'amortissement (le coût du matériel réparti sur plusieurs années). Après impôt, on suppose que tout vous est versé en dividendes.", "frnr": "Bénéfice : vos revenus, moins les dépenses, le comptable et l'amortissement (le coût du matériel réparti sur plusieurs années). L'impôt sur le revenu s'applique ensuite par tranches.", "fport": "Vos revenus, moins la commission, les cotisations et l'impôt sur le salaire (s'il y a un bulletin de paie), puis vos dépenses.", "notIn": "Ne sont pas comptés : le carburant, l'achat de la voiture et du matériel, la TVA que la société peut récupérer (une seule fois), la cotisation minimale due après 36 mois, la limite de 400 000 MAD pour l'amortissement d'une voiture et les pénalités.", "bestTitle": "La meilleure combinaison pour vous", "leftOf": "vous restent, sur {t} reçus dans l'année", "noData": "Saisissez au moins un montant.", "noFit": "Avec ces réglages, aucune combinaison ne respecte à la fois les plafonds et les activités autorisées.", "r_rent20": "Option : 20 %, impôt définitif", "r_div": "10 % retenus à la source", "r_shares": "15 % sur la part imposable", "portPlan": "Portage : la société doit vous remettre un bulletin de paie. Vous dépendez d'elle, vérifiez bien son contrat.", "cashTitle": "Portage en espèces, sans bulletin de paie (hors classement)", "cashNote": "L'impôt sur les espèces n'est pas déduit de ce montant, on ne peut donc pas le comparer aux autres. Cet argent reste imposable : si vous ne le déclarez pas, l'administration peut vous réclamer l'impôt et des pénalités. Vous n'avez ni assurance maladie, ni retraite, ni justificatif de revenu.", "sure": "La meilleure option sans rien à vérifier", "overTitle": "Possible une seule année", "overNote": "Le plafond est dépassé. Vous gardez le statut la première année, mais vous le perdez après deux années de suite au-dessus.", "foreignTitle": "Si la taxe par client ne s'applique pas aux clients étrangers", "planNotes": "Un seul statut est retenu pour l'ensemble de votre travail : d'après notre lecture du Code, on ne choisit qu'un régime. En résultat net réel, les intérêts s'ajoutent aux autres revenus imposés par tranches. Les personnes à charge ne sont pas prises en compte.", "cpuSkip": "La CPU n'est pas proposée : il n'est pas certain que votre activité soit autorisée.", "a2": "L'administration considère que 20 % de votre chiffre d'affaires est un bénéfice (pour les « autres prestations de services »), puis elle le taxe à 10 %. L'assurance maladie et la retraite s'ajoutent. Vos dépenses réelles ne changent rien au calcul.", "q4": "Une dépense déductible n'est pas remboursée", "a4": "Si vous déduisez une dépense de 10 000 MAD et que votre taux est de 20 %, vous économisez 2 000 MAD d'impôt. La dépense vous coûte donc encore 8 000 MAD.", "a5": "L'argent d'un service vendu à l'étranger doit être rapatrié au Maroc dans les 90 jours. Vous pouvez ensuite en garder jusqu'à 70 % sur un compte en devises ou en dirhams convertibles.", "a1": "Chaque tranche a son propre taux : 0 % jusqu'à 60 000 MAD, 10 % jusqu'à 80 000, 20 % jusqu'à 100 000, 34 % jusqu'à 180 000, puis 37 % au-delà. Être « à 37 % » signifie que seule la part au-dessus de 180 000 MAD est taxée à ce taux.", "q6": "Dépasser le plafond une seule année ne fait pas perdre le statut d'auto-entrepreneur", "lfIntro": "Loi de finances n° 60-26, publiée le 11 décembre 2026. Touchez un régime pour voir ce qui change.", "srcNote": "La règle du client unique, la réduction pour les paiements électroniques et le barème de l'impôt ont été vérifiés dans la traduction officielle du Bulletin officiel. Les informations sur les dividendes et certaines anciennes valeurs viennent d'une synthèse de cabinet. La circulaire d'application n'a pas été consultée.", "themeDark": "Mode sombre", "themeLight": "Mode clair"});
+Object.assign(T.en,{"themeDark": "Dark mode", "themeLight": "Light mode"});
+var SRC=[[["Officiel : Code général des impôts 2026 (loyers, dividendes, intérêts, actions)","Official: 2026 General Tax Code (rent, dividends, interest, shares)"],"https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf"],[["Synthèse A2CM de la loi de finances 2027 (seuil des loyers, taux de 28 %)","A2CM summary of the 2027 finance law (rent threshold, 28 % rate)"],"https://www.aafir.ma/wp-content/uploads/2026/12/A2CM-Note-synthese-LF-2027-v4.pdf"],[["Officiel : Bulletin officiel n° 7568 bis, loi de finances 2027 (PDF)","Official: Official Gazette no. 7568 bis, finance law 2027 (PDF)"],"https://www.finances.gov.ma/Publication/db/2027/BO_7568-bis_Fr.pdf"],[["Projection du dirham à six mois (BMCE Capital, via LesEco)","Six-month dirham forecast (BMCE Capital, via LesEco)"],"https://leseco.ma/business/change-le-dirham-sous-la-double-pression-du-dollar-et-des-importations.html"],[["Prévisions du dirham à 1, 2 et 3 mois (Attijari, via LeBrief)","Dirham forecasts for 1, 2 and 3 months (Attijari, via LeBrief)"],"https://www.lebrief.ma/100178249-dollar-dirham-les-nouvelles-projections-dagr/"],[["Code général des impôts (DGI)","General Tax Code (tax office)"],"https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf"],[["Loi de finances 2027 (Verion)","2027 finance law (Verion)"],"https://verion.ma/loi-de-finances-2027/"],[["Règle du client unique 2027 (Invoicia)","2027 single-client rule (Invoicia)"],"https://invoicia.ma/blog/auto-entrepreneur-2027-seuil-100-000-dh/"],[["CPU : activités exclues, décret 2-08-124","CPU: excluded activities, decree 2-08-124"],"https://www.lacompta.pro/2014/12/les-exclus-du-ir-forfait.html"],[["AE : activités exclues, décret 2-15-263","Auto-entrepreneur: excluded activities, decree 2-15-263"],"https://www.wadifa-info.com/fr/auto-entrepreneur-maroc"],[["AMO au réel (Keystone)","Health insurance on actual profit (Keystone)"],"https://keystone-expertise.com/ressources/commercant-personne-physique-maroc/"],[["Office des Changes, IGOC 2026","Foreign exchange office rules, 2026"],"https://www.oc.gov.ma/sites/default/files/2026-01/IGOC%202026_1.pdf"]];
+
+/* state lives only in this variable: no cookies, no storage, no network */
+var lang="fr",S={act:"other",electronic:100,internet:400,elec:200,soft:200,bank:50,car:0,insRate:5,vignette:700,furn:5000,it:15000,acct:7000,setup:5000,paid:true,salary:3422.72,portHi:20,portLo:15,portMa:25,portKind:"share",tab:"main",show:false,streams:[{kind:"work",amount:"12000",months:12,cur:"MAD",rate:"",ma:false}]};
+var $=function(i){return document.getElementById(i)};
+function t(k){return T[lang][k]}
+/* Reads 12000, 12 000, 12,000, 12.000, 12.000,50 and Arabic digits. dec=true: rates and percentages, where a single separator is always the decimal point. Returns null if unreadable. */
+function parse(v,dec){
+  var x=String(v).replace(/[\u0660-\u0669]/g,function(d){return d.charCodeAt(0)-1632}).replace(/\u066b/g,".").replace(/[\s\u00a0\u202f\u066c']/g,"");
+  if(x==="")return 0;
+  if(!dec&&/^[1-9]\d{0,2}(([.,])\d{3})(\2\d{3})*$/.test(x))x=x.replace(/[.,]/g,"");
+  else if(/^\d{1,3}(,\d{3})+\.\d*$/.test(x))x=x.replace(/,/g,"");
+  else if(/^\d{1,3}(\.\d{3})+,\d*$/.test(x))x=x.replace(/\./g,"").replace(",",".");
+  else x=x.replace(",",".");
+  return /^(\d+\.?\d*|\.\d+)$/.test(x)?parseFloat(x):null;
+}
+var DEC={rate:1,insRate:1,electronic:1,portHi:1,portLo:1,portMa:1};
+function num(v,max,dec){var n=parse(v,dec);return n>0?Math.min(n,max||1e9):0}
+function money(n){return Math.round(n).toLocaleString(lang==="fr"?"fr-FR":"en-US")+" MAD"}
+function params(){
+  return {clients:S.streams.map(function(c,i){return {annual:num(c.amount)*num(c.months,12)*(c.cur!=="MAD"?num(c.rate,1000,true):1),ma:c.ma,n:i+1,kind:c.kind}}).filter(function(c){return c.kind==="work"}),
+  electronic:num(S.electronic,100,true)/100,internet:num(S.internet),elec:num(S.elec),soft:num(S.soft),bank:num(S.bank),car:num(S.car),insRate:num(S.insRate,100,true)/100,vignette:num(S.vignette),furn:num(S.furn),it:num(S.it),acct:num(S.acct),setup:num(S.setup),salary:Math.max(RULES.minWage,num(S.salary)),portHi:num(S.portHi,100,true)/100,portLo:num(S.portLo,100,true)/100,portMa:num(S.portMa,100,true)/100,portKind:S.portKind,paid:S.paid};
+}
+function field(k,label){return "<label>"+label+"<input inputmode='decimal' autocomplete='off' data-k='"+k+"' value='"+esc(S[k])+"'></label>"}
+function esc(v){return String(v).replace(/[&<>'"]/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
+function opt(v,sel,txt){return "<option value='"+v+"'"+(String(v)===String(sel)?" selected":"")+">"+txt+"</option>"}
+function fxNote(c){
+  var f=RULES.fx[c.cur];if(!f)return "";
+  var d=function(n){return n.toLocaleString(lang==="fr"?"fr-FR":"en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
+  return t("fxnote").replace("{p}",d(f.preset));
+}
+function costTotal(){var p=params();return 12*(p.internet+p.elec+p.soft+p.bank)+(p.car>0?p.vignette:0)+p.car*p.insRate}
+function costLabel(){return t("costSum").replace("{c}",money(costTotal()))}
+function activity(){return "<label>"+t("act")+"<select data-k='act'>"+Object.keys(ACT).map(function(k){return opt(k,S.act,t(k))}).join("")+"</select></label><small>"+t("scope")+"</small>"}
+function settings(){
+  var h="<details class='card' id='costs'"+(S.openC?" open":"")+"><summary><span id='costsum'>"+costLabel()+"</span></summary>";
+  h+="<div class='grid'>"+["internet","elec","soft","bank","car","insRate","vignette","furn","it"].map(function(k){return field(k,t(k==="it"?"itq":k))}).join("")+"</div>"+field("electronic",t("electronic"));
+  h+="<details"+(S.open?" open":"")+" id='adv'><summary>"+t("s4")+"</summary><div class='grid'>"+field("acct",t("acct"))+field("setup",t("setup"))+
+  "<label>"+t("paid")+"<select data-k='paid'>"+opt("1",S.paid?"1":"0",t("yes"))+opt("0",S.paid?"1":"0",t("no"))+"</select></label>"+field("salary",t("salary"))+"</div></details><div class='grid'><label>"+t("portKind")+"<select data-k='portKind'>"+["share","none"].map(function(k){return opt(k,S.portKind,t("pk_"+k))}).join("")+"</select></label>"+field("portHi",t("portHi"))+field("portLo",t("portLo"))+field("portMa",t("portMa"))+"</div><p class='mut' id='pnote'>"+t("w4")+"</p></details>";
+  return h;
+}
+function keep(){if($("adv"))S.open=$("adv").open;if($("costs"))S.openC=$("costs").open}
+function isDark(){var x=document.documentElement.dataset.theme;return x?x==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
+function form(){
+  var h="<div class='top'><small>2027</small><span><button id='theme'>"+t(isDark()?"themeLight":"themeDark")+"</button> <button id='lang'>"+(lang==="fr"?"English":"Français")+"</button></span></div><h1>"+t("title")+"</h1><p>"+t("sub")+"</p><p class='mut'>🔒 "+t("priv")+"</p>";
+  h+="<nav>"+["main","info"].map(function(k){return "<button data-tab='"+k+"'"+(S.tab===k?" class='on' aria-current='page'":"")+">"+t("tab_"+k)+"</button>"}).join("")+"</nav>";
+  if(S.tab==="main"){
+    h+=activity()+planner()+settings()+"<div class='actions'><button id='cmp' class='go'>"+t("tab_compare")+"</button><button id='go' class='go'>"+t("go")+"</button></div>";
+    if(S.show)h+="<h2 id='res'>"+t("res")+"</h2><div id='out' aria-live='polite'></div>";
+  }else{
+  var li=lang==="fr"?0:1;
+  h+="<h2 id='lf'>"+t("lfTitle")+"</h2><p class='mut'>"+t("lfIntro")+"</p>"+LF[lang].map(function(g){return "<details class='card lf'><summary>"+g[0]+"</summary><ul>"+g[1].map(function(x){return "<li>"+x+"</li>"}).join("")+"</ul></details>"}).join("")+"<ul>"+BO.map(function(b){return "<li><a href='"+b[2]+"' target='_blank' rel='noopener noreferrer'>"+b[li]+"</a></li>"}).join("")+"</ul>";
+  h+="<h2>"+t("learn")+"</h2>"+[6,1,2,3,4,5].map(function(i){return "<details class='card'><summary>"+t("q"+i)+"</summary><p>"+t("a"+i)+"</p></details>"}).join("");
+  h+="<h2>"+t("src")+"</h2><p class='mut'>"+t("checked")+" "+RULES.checked+". "+t("srcNote")+"</p><ul>"+SRC.map(function(s){return "<li><a href='"+s[1]+"' target='_blank' rel='noopener noreferrer'>"+s[0][lang==="fr"?0:1]+"</a></li>"}).join("")+"</ul>";
+  }
+  $("app").innerHTML=h;document.documentElement.lang=lang;document.title=t("title");results();
+}
+function warnings(){
+  var w=planWarnings();
+  if(S.paid&&num(S.salary)<RULES.minWage)w.push(t("minw"));
+  return w.map(function(x){return "<p class='tag' style='display:block'>"+x+"</p>"}).join("");
+}
+function results(){
+  if(!$("out"))return;
+  var opened=[].map.call(document.querySelectorAll("#out details[open]"),function(x){return x.dataset.id});
+  var p=params(),r=compute(p),a=ACT[S.act];
+  if(!(r.rev>0)){$("out").innerHTML=warnings()+"<p>"+t("noWork")+"</p>";return;}
+  var sarl=S.paid?r.sarlPaid:r.sarlUnpaid;
+  var rows=[
+    {id:"ae",name:t("ae"),x:r.ae,alt:r.aeNo,el:a[0],over:r.rev>RULES.aeCap,f:"fae"},
+    {id:"cpu",name:t("cpu"),x:r.cpu,alt:r.cpuNo,el:a[1]==="check"?"unsure":a[1],over:r.rev>RULES.cpuCap,f:"fcpu"},
+    {id:"sarl",name:t("sarl")+" — "+t(S.paid?"sarlPaid":"sarlUnpaid"),x:sarl,el:"ok",f:"fsarl"},
+    {id:"rnr",name:t("rnr"),x:r.rnr,el:"ok",f:"frnr"}];
+  var open=rows.filter(function(o){return o.el!=="no"&&o.el!=="unsure"});
+  var top=r.rev>0?open.reduce(function(m,o){return o.x.net>m.x.net?o:m}):null;
+  var h=warnings()+"<p>"+t("rev")+" : <b>"+money(r.rev)+"</b><br><small>"+t("disclaimer")+" "+t("before")+"</small></p>";
+  function table(o){
+    return "<details data-id='"+o.id+"'"+(opened.indexOf(o.id)>=0?" open":"")+"><summary>"+t("detail")+"</summary><p class='mut'>"+t(o.f)+"</p><table><tr><td>"+t("lRev")+"</td><td>"+money(r.rev)+"</td></tr>"+
+    Object.keys(o.x.lines).filter(function(k){return o.x.lines[k]!==0}).map(function(k){return "<tr><td>"+t(k==="client"?"client_":k)+"</td><td>− "+money(o.x.lines[k])+"</td></tr>"}).join("")+
+    "<tr><th>"+t("left")+"</th><td><b>"+money(o.x.net)+"</b></td></tr></table></details>";
+  }
+  function card(o,extra){
+    if(o.el==="no"||o.el==="unsure")return "<div class='card off'><h3>"+o.name+"</h3><div class='money' data-r='"+o.id+"'>-</div><span class='tag no'>"+t(o.el==="no"?"excluded":"unsure")+"</span></div>";
+    var tags="";
+    if(o===top)tags+="<span class='tag ok'>"+t("best")+"</span>";
+    if(o.el==="check")tags+="<span class='tag'>"+t("check")+"</span>";
+    if(o.over)tags+="<span class='tag'>"+t("over")+"</span>";
+    if(o.x.loss)tags+="<span class='tag'>"+t("loss")+"</span>";
+    var both="";
+    if(o.alt&&r.exAll>0){both="<p class='mut'>"+t("withTax")+"</p>";
+      if(r.exAll>r.exMa)both+="<p>"+t("without")+" <b data-alt='"+o.id+"'>"+money(o.alt.net)+"</b><br><small>"+t("unsettled")+"</small></p>";}
+    return "<div class='card"+(o===top?" best":"")+"'><h3>"+o.name+"</h3><div class='money' data-r='"+o.id+"'>"+money(o.x.net)+"</div>"+tags+both+(extra||"")+table(o)+"</div>";
+  }
+  h+=rows.map(function(o){return card(o)}).join("");
+  var warn="<p class='tag' style='display:block'>"+t(p.portKind==="none"?"portWarn":"portSal")+"</p>";
+  h+=card({id:"port",name:t("port")+" "+[p.clients.some(function(c){return !c.ma})?Math.round(p.portHi*100)+" %":"",r.anyMa?Math.round(p.portMa*100)+" %":""].filter(Boolean).join(" / "),x:r.port,el:"ok",f:"fport"},warn);
+  if(r.portLow)h+=card({id:"portLow",name:t("portLow")+" "+Math.round(p.portLo*100)+" %",x:r.portLow,el:"ok",f:"fport"},warn);
+  if(r.anyMa)h+="<p class='mut'>"+t("noLow")+"</p>";
+  if(a[0]!=="no"||a[1]!=="no"){h+="<div class='card'><h3>"+t("exTitle")+"</h3>";
+  var lines=p.clients.map(function(c,i){var x=c.annual-RULES.clientLimit;return x>0?"<p>"+t("exLine").replace("{n}",t("income")+" "+c.n).replace("{a}",money(x).replace(" MAD","")).replace("{t}",money(x*RULES.clientRate).replace(" MAD",""))+"</p>":""}).join("");
+  h+=(lines||"<p>"+t("exNone")+"</p>")+(r.exAll>r.exMa?"<p class='mut'>"+t("unsettled")+"</p>":"")+"</div>";}
+  if(S.streams.some(function(c){return c.kind!=="work"&&num(c.amount)>0}))h+="<p class='tag' style='display:block'>"+t("passiveOut")+"</p>";
+  h+="<p class='mut'>"+t("notIn")+"</p>";
+  $("out").innerHTML=h;
+}
+function change(e){
+  var d=e.target.dataset,v=e.target.value;
+  if(d.k){S[d.k]=d.k==="paid"?v==="1":v;}
+  else if(d.s!==undefined){var q=S.streams[+d.s],f=d.f;
+    if(f==="kind"){if(q.kind!==v){S.streams[+d.s]=newStream(v);keep();form();}return;}
+    if(f==="cur"){if(q.cur!==v){q.cur=v;q.rate=RULES.fx[v]?RULES.fx[v].preset:"";keep();form();}return;}
+    q[f]=f==="ma"||f==="co"?v==="1":v;
+    var note=e.target.closest(".card").querySelector("p.mut");if(q.kind==="work")note.textContent=t("n_work")+" "+fxNote(q);}
+  else return;
+  if($("costsum"))$("costsum").textContent=costLabel();
+  results();
+}
+document.addEventListener("input",change);
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b||b.closest("dialog"))return;
+  if(b.dataset.tab){keep();S.tab=b.dataset.tab;form();window.scrollTo(0,0);return;}
+  if(b.id==="theme"){document.documentElement.dataset.theme=isDark()?"light":"dark";keep();form();return;}
+  if(b.id==="lang")lang=lang==="fr"?"en":"fr";
+  else if(b.id==="cmp"){S.show=true;keep();form();$("res").scrollIntoView();return;}
+  else if(b.id==="sadd"){if(S.streams.length<3)S.streams.push(newStream());}
+  else if(b.dataset.sdel!==undefined)S.streams.splice(+b.dataset.sdel,1);
+  else if(b.id==="go"){showBest();return;}
+  keep();form();
+});
+
+/* ---- Planner ---- */
+function newStream(kind){return {kind:kind||"work",amount:"",months:12,cur:"MAD",rate:"",ma:false,co:false,sales:""}}
+function streamList(){
+  return S.streams.map(function(c){
+    var fx=c.cur!=="MAD"?num(c.rate,1000,true):1;
+    if(c.kind==="work")return {kind:"work",annual:num(c.amount)*num(c.months,12)*fx,ma:c.ma};
+    if(c.kind==="shares")return {kind:"shares",annual:num(c.amount),sales:Math.max(num(c.sales),num(c.amount))};
+    return {kind:c.kind,annual:num(c.amount),co:c.co};
+  });
+}
+function sfield(i,k,label,c){return "<label>"+label+"<input inputmode='decimal' autocomplete='off' data-s='"+i+"' data-f='"+k+"' value='"+esc(c[k])+"'></label>"}
+function ssel(i,k,label,val,opts){return "<label>"+label+"<select data-s='"+i+"' data-f='"+k+"'>"+opts.map(function(o){return opt(o[0],val,o[1])}).join("")+"</select></label>"}
+function planner(){
+  var h="<h2>"+t("s2")+"</h2><p class='mut'>"+t("listIntro")+"</p>";
+  S.streams.forEach(function(c,i){
+    h+="<div class='card'><div class='top'><h3>"+t("income")+" "+(i+1)+"</h3>"+(S.streams.length>1?"<button data-sdel='"+i+"'>"+t("del")+"</button>":"")+"</div><div class='grid'>"+
+      ssel(i,"kind",t("kind"),c.kind,["work","rent","div","int","shares"].map(function(k){return [k,t("k_"+k)]}));
+    if(c.kind==="work")h+=sfield(i,"amount",t("amount"),c)+sfield(i,"months",t("months"),c)+
+      ssel(i,"cur",t("cur"),c.cur,[["MAD",t("mad")],["USD",t("usd")],["EUR",t("eur")],["other",t("fx")]])+
+      (c.cur!=="MAD"?sfield(i,"rate",t("rate"),c):"")+ssel(i,"ma",t("where"),c.ma?"1":"0",[["0",t("abroad")],["1",t("morocco")]]);
+    else if(c.kind==="rent")h+=sfield(i,"amount",t("a_rent"),c)+ssel(i,"co",t("tenant"),c.co?"1":"0",[["0",t("tenantP")],["1",t("tenantC")]]);
+    else if(c.kind==="shares")h+=sfield(i,"amount",t("a_shares"),c)+sfield(i,"sales",t("a_sales"),c);
+    else h+=sfield(i,"amount",t("a_"+c.kind),c);
+    h+="</div><p class='mut'>"+t("n_"+c.kind)+(c.kind==="work"?" "+fxNote(c):"")+"</p></div>";
+  });
+  if(S.streams.length<3)h+="<button id='sadd'>+ "+t("addIncome")+"</button>";
+
+  return h;
+}
+function how(r,x){return x.kind==="work"?(r.own.indexOf(x.i)>=0?t("r_"+r.status):t("r_port")):x.kind==="rent"?t(r.rentFinalUsed&&x.co?"r_rent20":"r_rent"):t("r_"+x.kind)}
+function pct(v){return (v*100).toLocaleString(lang==="fr"?"fr-FR":"en-US",{maximumFractionDigits:1})+" %"}
+function planWarnings(){
+  var w=[];
+  ["electronic","internet","elec","soft","bank","car","insRate","vignette","furn","it","acct","setup","salary","portHi","portLo","portMa"].forEach(function(k){if(parse(S[k],DEC[k])===null)w.push(t("unread").replace("{f}",t(k==="it"?"itq":k)).replace("{v}",esc(S[k])))});
+  S.streams.forEach(function(c,i){
+    var n=t("income")+" "+(i+1)+" : ",f=c.kind==="work"?["amount","months"].concat(c.cur!=="MAD"?["rate"]:[]):c.kind==="shares"?["amount","sales"]:["amount"];
+    f.forEach(function(k){if(parse(c[k],k==="rate")===null)w.push(n+t("unreadShort").replace("{v}",esc(c[k])))});
+    if(c.kind==="work"&&num(c.amount)>0&&c.cur!=="MAD"&&!num(c.rate,1000,true))w.push(n+t("norate"));
+    if(c.kind==="work"&&parse(c.months)>12)w.push(n+t("m12"));
+  });
+  return w;
+}
+function showBest(){
+  var d=$("best"),p=params(),list=streamList(),bad=planWarnings(),h="<h2>"+t("bestTitle")+"</h2>";
+  list.forEach(function(x,i){x.i=i});
+  var tags=function(x){return "<p class='tag' style='display:block'>"+x+"</p>"};
+  var live=list.filter(function(x){return x.annual>0}),works=live.filter(function(x){return x.kind==="work"});
+  var line=function(title,r,note){return "<div class='alt'>"+(title?"<small>"+title+"</small>":"")+"<div class='row'><span>"+live.map(function(x){return (x.i+1)+". "+how(r,x)}).join("<br>")+"</span><b>"+money(r.net)+"</b></div>"+(note?"<p class='mut'>"+note+"</p>":"")+"</div>"};
+  if(bad.length)h+=bad.map(tags).join("");
+  else if(!live.length)h+="<p>"+t("noData")+"</p>";
+  else{
+    var q=Object.assign({},p,{portKind:"share"}),R=plan(q,list,S.act,false),b=R.best,others=[],notes=[];
+    if(!b)h+="<p>"+t("noFit")+"</p>";
+    else{
+      h+="<p><span class='money' data-best='net'>"+money(b.net)+"</span><br>"+t("leftOf").replace("{t}",money(b.total))+"<br>"+t("costRate")+" : <b data-best='rate'>"+pct(b.cost)+"</b></p>";
+      h+="<table class='how'>"+live.map(function(x){return "<tr><td>"+(x.i+1)+". "+t("k_"+x.kind)+"<br><small>"+money(x.annual)+"</small></td><td><b>"+how(b,x)+"</b></td></tr>"}).join("")+"</table>";
+      if(b.check)h+=tags(t("check"));
+      if(b.loss)h+=tags(t("loss"));
+      if(b.own.length<works.length)h+=tags(t("portPlan"));
+      h+="<details><summary>"+t("detail")+"</summary><table><tr><td>"+t("totalInc")+"</td><td>"+money(b.total)+"</td></tr>"+Object.keys(b.lines).filter(function(k){return b.lines[k]>0.5}).map(function(k){return "<tr><td>"+t("L_"+k)+"</td><td>− "+money(b.lines[k])+"</td></tr>"}).join("")+"<tr><th>"+t("left")+"</th><td><b>"+money(b.net)+"</b></td></tr></table></details>";
+      var sure=b.check?R.list.filter(function(r){return !r.check})[0]:null;
+      if(sure)others.push(line(t("sure"),sure));
+      R.list.filter(function(r){return r!==b&&r!==sure}).slice(0,2).forEach(function(r){others.push(line("",r))});
+    }
+    if(R.overBest&&(!b||R.overBest.net>b.net+1))others.push(line(t("overTitle"),R.overBest,t("overNote")));
+    if(works.some(function(x){return !x.ma&&x.annual>RULES.clientLimit})){
+      var b2=plan(q,list,S.act,true).best;
+      if(b2&&b&&b2.net>b.net+1)others.push(line(t("foreignTitle"),b2,t("unsettled")));
+    }
+    var cash=plan(Object.assign({},p,{portKind:"none"}),list,S.act,false).list.filter(function(r){return r.own.length<works.length})[0];
+    if(cash)others.push(line(t("cashTitle"),cash,t("cashNote")));
+    if(others.length)h+="<details id='others'><summary>"+t("others")+" ("+others.length+")</summary>"+others.join("")+"</details>";
+    if(works.length&&(ACT[S.act]||ACT.other)[1]==="check")notes.push(t("cpuSkip"));
+    notes.push(t("planNotes"),t("disclaimer"));
+    h+="<details><summary>"+t("know")+"</summary><p class='mut'>"+notes.join(" ")+"</p></details>";
+  }
+  d.innerHTML=h+"<div class='foot'><button id='bclose' class='go'>"+t("close")+"</button></div>";
+  $("bclose").onclick=function(){d.close()};
+  if(!d.open)d.showModal();
+  d.scrollTop=0;
+}
+function welcome(){
+  var d=$("welcome");
+  d.innerHTML="<button id='wlang'>"+(lang==="fr"?"English":"Français")+"</button><h2>"+t("wt")+"</h2><p>"+t("w1")+"</p><p>"+t("w2")+"</p><p>"+t("w3")+"</p><button id='wok'>"+t("wok")+"</button>";
+  $("wlang").onclick=function(){lang=lang==="fr"?"en":"fr";form();welcome()};
+  $("wok").onclick=function(){d.close()};
+  if(!d.open)d.showModal();
+}
+form();
+welcome();
+</script>
+</body>
+</html>
