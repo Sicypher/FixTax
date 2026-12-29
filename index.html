@@ -45,6 +45,11 @@ body,nav{background-image:repeating-linear-gradient(0deg,rgba(120,95,50,.03) 0 1
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) body,:root:not([data-theme=light]) nav{background-image:none}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0f1420;--card:#182032;--ink:#e8edf7;--mut:#9fabc4;--line:#2e3a54;--acc:#93b2ff;--warn:#ffd48a;--warnbg:#3d2e10;--bad:#ffb4a8;--badbg:#43201b}:root[data-theme=dark] body,:root[data-theme=dark] nav{background-image:none}:root[data-theme=light]{color-scheme:light}
 .top span{display:flex;gap:6px}.top button{padding:6px 10px;font-size:.85rem;white-space:nowrap}
+.langs{position:relative}.langs summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;height:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:.85rem}.langs summary::-webkit-details-marker{display:none}
+.langs>div{position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:5;display:flex;flex-direction:column;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.langs button{display:flex;justify-content:center;align-items:center;min-width:52px;height:38px}.langs [aria-current]{border:2px solid var(--acc)}
+.langs svg{width:27px;height:18px;border:1px solid var(--line)}.dad{display:inline-block;width:27px;font:700 20px/18px system-ui,sans-serif;text-align:center}
+.wl{display:flex;justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -316,7 +321,11 @@ var DEC={rate:1,insRate:1,electronic:1,portHi:1,portLo:1,portMa:1};
 function num(v,max,dec){var n=parse(v,dec);return n>0?Math.min(n,max||1e9):0}
 var LOC={fr:"fr-FR",en:"en-US",ar:"ar-MA-u-nu-latn"},NAMES={fr:"Français",en:"English",ar:"العربية"},IDX={fr:0,en:1,ar:2};
 function unit(){return lang==="ar"?" درهم":" MAD"}
-function langButtons(){return ["fr","en","ar"].filter(function(l){return l!==lang}).map(function(l){return "<button data-lang='"+l+"' lang='"+l+"'>"+NAMES[l]+"</button>"}).join(" ")}
+var FLAG={fr:"<svg viewBox='0 0 3 2' aria-hidden='true'><path fill='#fff' d='M0 0h3v2H0z'/><path fill='#0055a4' d='M0 0h1v2H0z'/><path fill='#ef4135' d='M2 0h1v2H2z'/></svg>",
+en:"<svg viewBox='0 0 60 40' aria-hidden='true'><path fill='#012169' d='M0 0h60v40H0z'/><path stroke='#fff' stroke-width='8' d='M0 0l60 40M60 0L0 40'/><path stroke='#c8102e' stroke-width='3' d='M0 0l60 40M60 0L0 40'/><path stroke='#fff' stroke-width='14' d='M30 0v40M0 20h60'/><path stroke='#c8102e' stroke-width='8' d='M30 0v40M0 20h60'/></svg>",
+ar:"<span class='dad' aria-hidden='true'>ض</span>"};
+function langButtons(){return "<details class='langs'><summary aria-label='Langue / Language / اللغة'>"+FLAG[lang]+" ▾</summary><div>"+["fr","en","ar"].map(function(l){return "<button data-lang='"+l+"' lang='"+l+"' aria-label='"+NAMES[l]+"' title='"+NAMES[l]+"'"+(l===lang?" aria-current='true'":"")+">"+FLAG[l]+"</button>"}).join("")+"</div></details>"}
+document.addEventListener("click",function(e){document.querySelectorAll(".langs[open]").forEach(function(d){if(!d.contains(e.target))d.open=false})});
 function setLang(l){lang=l;document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr"}
 function money(n){return Math.round(n).toLocaleString(LOC[lang])+unit()}
 function params(){
