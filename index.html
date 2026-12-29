@@ -210,7 +210,7 @@ function compute(p,R_){
     port:port(comHi),portLow:anyMa?null:port(rev*p.portLo)};
 }
 /* Activity: [AE, CPU] with ok = not named in the lists consulted, check = unsettled, no = excluded */
-var ACT={other:["ok","ok"],mgmt:["ok","check"],translator:["check","no"],it:["check","no"],expert:["no","no"],study:["no","no"],regulated:["no","no"]};
+var ACT={other:["ok","ok"],mgmt:["ok","check"],translator:["check","no"],it:["check","no"],expert:["check","no"],study:["no","no"],regulated:["no","no"]};
 if(typeof module!=="undefined")module.exports={compute:compute,plan:plan,RULES:RULES,ACT:ACT};
 </script>
 <script>
