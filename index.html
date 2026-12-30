@@ -50,6 +50,7 @@ body,nav{background-image:repeating-linear-gradient(0deg,rgba(120,95,50,.03) 0 1
 .langs button{display:flex;justify-content:center;align-items:center;min-width:52px;height:38px}.langs [aria-current]{border:2px solid var(--acc)}
 .langs svg{width:27px;height:18px;border:1px solid var(--line)}.dad{display:inline-block;width:27px;font:700 20px/18px system-ui,sans-serif;text-align:center}
 .wl{display:flex;justify-content:flex-end}
+.tick{display:flex;align-items:center;gap:12px;margin:0;min-height:44px;font-size:1rem;cursor:pointer}.tick input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--acc)}
 .rank{padding:4px 14px}.rk{border-bottom:1px solid var(--line)}.rk:last-child{border-bottom:0}.rk>summary{list-style:none;color:var(--ink);padding:12px 0}.rk>summary::-webkit-details-marker{display:none}
 .rk .row{font-size:1rem}.rk .row span:first-child::before{content:'+';display:inline-block;width:16px;color:var(--acc)}.rk[open] .row span:first-child::before{content:'−'}.bar{height:8px;border-radius:4px;margin-top:8px;background:var(--line);overflow:hidden}.bar i{display:block;height:8px;border-radius:4px;background:var(--acc);opacity:.55}.rk.first .bar i{opacity:1}
 .grp{border-top:1px solid var(--line)}.grp>summary{display:flex;justify-content:space-between;gap:10px;padding:11px 0}.grp>summary::before{content:'+';width:12px;flex:none}.grp[open]>summary::before{content:'−'}.grp>summary span{flex:1}.grp>summary b{white-space:nowrap;color:var(--ink);font-weight:500}
@@ -99,7 +100,8 @@ function depreciation(p,K,vatBack){
       car=passenger?Math.min(p.car,K.carCap):p.car/d;
   return car*K.depCar+(p.furn*K.depFurn+p.it*K.depIt+(p.fitout||0)*K.depFit)/d;
 }
-/* RNR: health insurance is mandatory, the pension is optional for now (law 99-15). Both are deducted from the profit (CGI art. 35). The base depends on the profit left after deducting them: keep the lowest base that fits. */
+/* p.pension: optional pension of the self-employed (law 99-15, optional for now), counted only when the visitor ticks the box. Health insurance is always counted.
+   RNR: contributions are deducted from the profit (CGI art. 35). The base depends on the profit left after deducting them: keep the lowest base that fits. */
 function rnrResult(profit,withPension,K){
   var u=K.selfBase*(K.selfAmo+(withPension?K.selfPension:0)),top=[[2,50000],[3,100000],[4,150000],[5,200000],[6,Infinity]],n=6;
   for(var i=0;i<top.length;i++)if(profit-top[i][0]*u<=top[i][1]){n=top[i][0];break;}
@@ -127,7 +129,7 @@ function evalPlan(p,streams,own,status,ignoreForeign,K){
     var rate=status==="ae"?K.aeRate:K.cpuCoef*K.cpuRate,
         client=excess*K.clientRate,
         ir=(ownRev-excess)*rate*(1-K.electronicCut*p.electronic),
-        amo=bracket(K.amo,ir)[1],pen=amo*K.pensionX;
+        amo=bracket(K.amo,ir)[1],pen=p.pension?amo*K.pensionX:0;
     L.client=client;L.ir=ir;L.amo=amo;L.pension=pen;other=client+ir+amo+pen;
   }else if(status==="sarl"){
     var g2=p.paid?p.salary*12:0;
@@ -135,13 +137,13 @@ function evalPlan(p,streams,own,status,ignoreForeign,K){
     ee2=g2*K.ee-Math.max(0,g2-K.cnssCap)*K.eeCnss;
     var fees=p.acct+p.setup,
         res=ownRev-(costs-ex.noDed)-p.acct-p.setup*K.depSetup-g2-er2-depreciation(p,K,true),is=Math.max(0,res)*K.is,dt=Math.max(0,res-is)*K.div,
-        self=p.paid?0:K.selfBase*(K.selfAmo+K.selfPension);
+        sa=p.paid?0:K.selfBase*K.selfAmo,sp=!p.paid&&p.pension?K.selfBase*K.selfPension:0,self=sa+sp;
     loss=res<0;salGross+=g2;salEe+=ee2;
-    L.fees=fees;L.er=er2;L.ee=ee2;L.self=self;L.is=is;L.divtax=dt;other=fees+er2+ee2+self+is+dt;
+    L.fees=fees;L.er=er2;L.ee=ee2;L.amo=sa;L.pension=sp;L.is=is;L.divtax=dt;other=fees+er2+ee2+self+is+dt;
   }else if(status==="rnr"){
-    var rr=rnrResult(ownRev-(costs-ex.noDed)-p.acct-depreciation(p,K,false),p.rnrPension!==false,K);
+    var rr=rnrResult(ownRev-(costs-ex.noDed)-p.acct-depreciation(p,K,false),p.pension,K);
     rnrRes=rr.profit;
-    L.fees=p.acct;L.rnrAmo=rr.amo;L.rnrPen=rr.pen;other=p.acct+rr.amo+rr.pen;
+    L.fees=p.acct;L.amo=rr.amo;L.pension=rr.pen;other=p.acct+rr.amo+rr.pen;
   }
   var base=(salGross>0?salaryBase(salGross,salEe,K):0)+rnrRes;
   var rents=[];
@@ -202,7 +204,7 @@ function compute(p,R_){
   function flat(excess,rate){
     var tax=excess*K.clientRate,
         ir=(rev-excess)*rate*(1-K.electronicCut*p.electronic),
-        amo=tier(K.amo,ir)[1],pen=amo*K.pensionX;
+        amo=tier(K.amo,ir)[1],pen=p.pension?amo*K.pensionX:0;
     return {net:rev-tax-ir-amo-pen-costs,lines:{client:tax,ir:ir,amo:amo,pension:pen,costs:costs}};
   }
   function sarl(paid){
@@ -214,13 +216,13 @@ function compute(p,R_){
         is=Math.max(0,res)*K.is,
         dt=Math.max(0,res-is)*K.div,
         ir=paid?irOf(gross-ee-Math.min(K.proMax,gross*K.proPct)):0,
-        self=paid?0:K.selfBase*(K.selfAmo+K.selfPension);
+        sa=paid?0:K.selfBase*K.selfAmo,sp=!paid&&p.pension?K.selfBase*K.selfPension:0,self=sa+sp;
     return {net:rev-costs-fees-er-ee-self-is-dt-ir,loss:res<0,
-      lines:{fees:fees,er:er,ee:ee,self:self,is:is,divtax:dt,irsal:ir,costs:costs}};
+      lines:{fees:fees,er:er,ee:ee,amo:sa,pension:sp,is:is,divtax:dt,irsal:ir,costs:costs}};
   }
   function rnr(){
-    var rr=rnrResult(rev-(costs-ex.noDed)-p.acct-depreciation(p,K,false),p.rnrPension!==false,K),ir=irOf(rr.profit);
-    return {net:rev-costs-p.acct-rr.amo-rr.pen-ir,lines:{fees:p.acct,rnrAmo:rr.amo,rnrPen:rr.pen,irnet:ir,costs:costs}};
+    var rr=rnrResult(rev-(costs-ex.noDed)-p.acct-depreciation(p,K,false),p.pension,K),ir=irOf(rr.profit);
+    return {net:rev-costs-p.acct-rr.amo-rr.pen-ir,lines:{fees:p.acct,amo:rr.amo,pension:rr.pen,irnet:ir,costs:costs}};
   }
   function port(com){
     var po=portage(rev-com,p.portKind,K),tax=po.salaried?scaleTax(salaryBase(po.gross,po.ee,K),K):0;
@@ -328,8 +330,12 @@ Object.assign(T.ar,{"exNote": "في نظام النتيجة الصافية ال�
 Object.assign(T.fr,{"privS": "Rien n'est envoyé ni enregistré.", "listIntro": "3 revenus au maximum, hors TVA et avant commission. Le montant affiché est un exemple.", "g_pay": "Comment vous êtes payé", "g_sarl": "Votre salaire dans la SARL AU", "g_rnr": "Vos cotisations en RNR", "g_port": "Portage", "rnrPension": "Quelles cotisations payez-vous ?", "rp_1": "Assurance maladie et retraite", "rp_0": "Assurance maladie seulement", "gn_rnr": "L'assurance maladie est obligatoire. La retraite est facultative pour l'instant. Ces cotisations sont déduites de votre bénéfice.", "rnrWith": "Assurance maladie et retraite comprises.", "rnrWithout": "Assurance maladie comprise, mais pas la retraite.", "rnrAmo": "Assurance maladie (obligatoire)", "rnrPen": "Retraite (facultative pour l'instant)", "overS": "Plafond dépassé", "checkS": "À vérifier", "tapRow": "Touchez une ligne pour voir le calcul.", "frnr": "Bénéfice : vos revenus, moins les dépenses, le comptable, l'amortissement (le coût du matériel réparti sur plusieurs années) et vos cotisations. L'impôt sur le revenu s'applique ensuite par tranches.", "w3": "Retraite : seules les cotisations à la CNSS sont comptées.", "gn_equip": "Amortissement (prix réparti sur plusieurs années) : 5 ans pour le mobilier et l'informatique, 10 ans pour l'aménagement.", "gn_car": "Amortissement sur 5 ans. Voiture de tourisme : 400 000 MAD au maximum, et la TVA n'est pas récupérable. Pour les deux autres types, une société peut récupérer la TVA.", "gn_start": "Le comptable est compté pour le RNR et la SARL AU, la création pour la SARL AU seulement. Les frais de création sont amortis sur 5 ans.", "L_rnrAmo": "Assurance maladie (obligatoire)", "L_rnrPen": "Retraite (facultative pour l'instant)"});
 Object.assign(T.en,{"privS": "Nothing is sent or saved.", "listIntro": "Up to 3 incomes, before VAT and commission. The amount shown is an example.", "g_pay": "How you are paid", "g_sarl": "Your salary in the SARL AU", "g_rnr": "Your contributions under RNR", "g_port": "Intermediary (portage)", "rnrPension": "Which contributions do you pay?", "rp_1": "Health insurance and pension", "rp_0": "Health insurance only", "gn_rnr": "Health insurance is mandatory. The pension is optional for now. These contributions are deducted from your profit.", "rnrWith": "Includes health insurance and pension.", "rnrWithout": "Includes health insurance, but no pension.", "rnrAmo": "Health insurance (mandatory)", "rnrPen": "Pension (optional for now)", "overS": "Above the ceiling", "checkS": "To check", "tapRow": "Tap a line to see the calculation.", "frnr": "Profit: your income, minus costs, accountant, depreciation (the cost of equipment spread over several years) and your contributions. Income tax then applies by bracket.", "w3": "Pension: only CNSS contributions are counted.", "gn_equip": "Depreciation (the price is spread over several years): 5 years for furniture and computers, 10 years for fitting out.", "gn_car": "Depreciated over 5 years. Passenger car: MAD 400,000 at most, and the VAT cannot be recovered. For the other two types, a company can recover the VAT.", "gn_start": "The accountant counts for RNR and SARL AU, company set-up for SARL AU only. Set-up costs are spread over 5 years.", "L_rnrAmo": "Health insurance (mandatory)", "L_rnrPen": "Pension (optional for now)"});
 Object.assign(T.ar,{"privS": "لا يتم إرسال أرقامك أو تخزينها.", "listIntro": "ثلاثة مداخيل على الأكثر، دون الضريبة على القيمة المضافة وقبل خصم أي عمولة. المبلغ الظاهر مجرد مثال.", "g_pay": "طريقة الأداء", "g_sarl": "أجرك في الشركة (SARL AU)", "g_rnr": "اشتراكاتك في نظام RNR", "g_port": "الشركة الوسيطة (Portage)", "rnrPension": "ما هي الاشتراكات التي تدفعها؟", "rp_1": "التأمين عن المرض والتقاعد", "rp_0": "التأمين عن المرض فقط", "gn_rnr": "التأمين عن المرض إجباري، أما التقاعد فهو اختياري حالياً. تُخصم هذه الاشتراكات من ربحك.", "rnrWith": "يشمل التأمين عن المرض والتقاعد.", "rnrWithout": "يشمل التأمين عن المرض دون التقاعد.", "rnrAmo": "التأمين عن المرض (إجباري)", "rnrPen": "التقاعد (اختياري حالياً)", "overS": "تجاوز السقف", "checkS": "يجب التحقق", "tapRow": "اضغط على أي سطر للاطلاع على الحساب.", "frnr": "الربح: مداخيلك ناقص المصاريف وأتعاب المحاسب والاهتلاك (أي توزيع ثمن المعدات على عدة سنوات) واشتراكاتك. ثم تُطبق عليه الضريبة على الدخل حسب الأشطر.", "w3": "التقاعد: لا تُحتسب سوى الاشتراكات لدى الصندوق الوطني للضمان الاجتماعي.", "gn_equip": "الاهتلاك (توزيع الثمن على عدة سنوات): 5 سنوات للأثاث والمعلوميات، و10 سنوات لتهيئة المحل.", "gn_car": "الاهتلاك: 5 سنوات. السيارة السياحية: في حدود 400.000 درهم، ولا تُسترجع الضريبة على القيمة المضافة. أما النوعان الآخران، فيمكن للشركة استرجاعها.", "gn_start": "تُحتسب أتعاب المحاسب في نظام النتيجة الصافية الحقيقية (RNR) وفي الشركة ذات المسؤولية المحدودة بشريك وحيد (SARL AU). أما مصاريف التأسيس، فتخص الشركة فقط، واهتلاكها على 5 سنوات.", "L_rnrAmo": "التأمين عن المرض (إجباري)", "L_rnrPen": "التقاعد (اختياري حالياً)"});
+/* Mandatory contributions by default, pension as a choice */
+Object.assign(T.fr,{"penBox": "Ajouter une cotisation retraite", "penNote": "Facultative pour l'instant si vous êtes à votre compte. Le montant est calculé pour vous. Un salaire comprend toujours une retraite.", "penYes": "Retraite comprise", "penNo": "Sans retraite", "amo": "Assurance maladie (obligatoire)", "pension": "Retraite (facultative pour l'instant)", "w3": "Seules les cotisations obligatoires sont comptées. Vous pouvez y ajouter une retraite, facultative pour l'instant.", "a2": "L'administration considère que 20 % de votre chiffre d'affaires est un bénéfice (pour les « autres prestations de services »), puis elle le taxe à 10 %. L'assurance maladie s'ajoute. Vos dépenses réelles ne changent rien au calcul.", "L_amo": "Assurance maladie (obligatoire)", "L_pension": "Retraite (facultative pour l'instant)"});
+Object.assign(T.en,{"penBox": "Add a pension contribution", "penNote": "Optional for now if you are self-employed. We work out the amount for you. A salary always includes a pension.", "penYes": "Pension included", "penNo": "No pension", "amo": "Health insurance (mandatory)", "pension": "Pension (optional for now)", "w3": "Only mandatory contributions are counted. You can add a pension, which is optional for now.", "a2": "The tax office assumes 20% of your revenue is profit (for “other services”), then taxes it at 10%. Health insurance is added. Your real costs change nothing.", "L_amo": "Health insurance (mandatory)", "L_pension": "Pension (optional for now)"});
+Object.assign(T.ar,{"penBox": "إضافة اشتراك التقاعد", "penNote": "اختياري حالياً إذا كنت تعمل لحسابك الخاص. يُحسب المبلغ تلقائياً. أما الأجر، فيشمل التقاعد دائماً.", "penYes": "يشمل التقاعد", "penNo": "بدون تقاعد", "amo": "التأمين عن المرض (إجباري)", "pension": "التقاعد (اختياري حالياً)", "w3": "لا تُحتسب سوى الاشتراكات الإجبارية. ويمكنك إضافة التقاعد، وهو اختياري حالياً.", "a2": "تعتبر الإدارة أن 20% من رقم أعمالك ربح (بالنسبة لـ«خدمات أخرى»)، ثم تطبق عليه نسبة 10%، ويضاف إلى ذلك التأمين عن المرض. ولا تأثير لمصاريفك الفعلية على الحساب.", "L_amo": "التأمين عن المرض (إجباري)", "L_pension": "التقاعد (اختياري حالياً)"});
 /* state lives only in this variable: no cookies, no storage, no network */
-var lang="fr",S={act:"other",electronic:100,internet:400,elec:200,soft:200,bank:50,car:0,insRate:5,vignette:700,carType:"passenger",rentPaid:"",insur:"",repair:"",ads:"",travel:"",otherExp:"",goods:"",staff:"",fitout:"",fuel:"",interest:"",lease:"",leasePrice:"",openG:{},furn:5000,it:15000,acct:7000,setup:5000,paid:true,salary:3422.72,portHi:20,portLo:15,portMa:25,portKind:"share",rnrPension:true,tab:"main",show:false,streams:[{kind:"work",amount:"12000",months:12,cur:"MAD",rate:"",ma:false}]};
+var lang="fr",S={act:"other",electronic:100,internet:400,elec:200,soft:200,bank:50,car:0,insRate:5,vignette:700,carType:"passenger",rentPaid:"",insur:"",repair:"",ads:"",travel:"",otherExp:"",goods:"",staff:"",fitout:"",fuel:"",interest:"",lease:"",leasePrice:"",openG:{},furn:5000,it:15000,acct:7000,setup:5000,paid:true,salary:3422.72,portHi:20,portLo:15,portMa:25,portKind:"share",pension:false,tab:"main",show:false,streams:[{kind:"work",amount:"12000",months:12,cur:"MAD",rate:"",ma:false}]};
 var $=function(i){return document.getElementById(i)};
 function t(k){return T[lang][k]}
 /* Reads 12000, 12 000, 12,000, 12.000, 12.000,50 and Arabic digits. dec=true: rates and percentages, where a single separator is always the decimal point. Returns null if unreadable. */
@@ -355,7 +361,7 @@ function setLang(l){lang=l;document.documentElement.lang=l;document.documentElem
 function money(n){return Math.round(n).toLocaleString(LOC[lang])+unit()}
 function params(){
   return {clients:S.streams.map(function(c,i){return {annual:num(c.amount)*num(c.months,12)*(c.cur!=="MAD"?num(c.rate,1000,true):1),ma:c.ma,n:i+1,kind:c.kind}}).filter(function(c){return c.kind==="work"}),
-  electronic:num(S.electronic,100,true)/100,internet:num(S.internet),elec:num(S.elec),soft:num(S.soft),bank:num(S.bank),car:num(S.car),insRate:num(S.insRate,100,true)/100,vignette:num(S.vignette),carType:S.carType,rentPaid:num(S.rentPaid),insur:num(S.insur),repair:num(S.repair),ads:num(S.ads),travel:num(S.travel),otherExp:num(S.otherExp),goods:num(S.goods),staff:num(S.staff),fitout:num(S.fitout),fuel:num(S.fuel),interest:num(S.interest),lease:num(S.lease),leasePrice:num(S.leasePrice),furn:num(S.furn),it:num(S.it),acct:num(S.acct),setup:num(S.setup),salary:Math.max(RULES.minWage,num(S.salary)),portHi:num(S.portHi,100,true)/100,portLo:num(S.portLo,100,true)/100,portMa:num(S.portMa,100,true)/100,portKind:S.portKind,paid:S.paid,rnrPension:S.rnrPension};
+  electronic:num(S.electronic,100,true)/100,internet:num(S.internet),elec:num(S.elec),soft:num(S.soft),bank:num(S.bank),car:num(S.car),insRate:num(S.insRate,100,true)/100,vignette:num(S.vignette),carType:S.carType,rentPaid:num(S.rentPaid),insur:num(S.insur),repair:num(S.repair),ads:num(S.ads),travel:num(S.travel),otherExp:num(S.otherExp),goods:num(S.goods),staff:num(S.staff),fitout:num(S.fitout),fuel:num(S.fuel),interest:num(S.interest),lease:num(S.lease),leasePrice:num(S.leasePrice),furn:num(S.furn),it:num(S.it),acct:num(S.acct),setup:num(S.setup),salary:Math.max(RULES.minWage,num(S.salary)),portHi:num(S.portHi,100,true)/100,portLo:num(S.portLo,100,true)/100,portMa:num(S.portMa,100,true)/100,portKind:S.portKind,paid:S.paid,pension:S.pension};
 }
 function field(k,label){return "<label>"+label+"<input inputmode='decimal' autocomplete='off' data-k='"+k+"' placeholder='0' value='"+esc(S[k])+"'></label>"}
 /* Expense groups, folded so the phone screen stays short */
@@ -384,9 +390,8 @@ function activity(){return "<label>"+t("act")+"<select data-k='act'>"+Object.key
 function settings(){
   var h="<details class='card' id='costs'"+(S.openC?" open":"")+"><summary><span id='costsum'>"+costLabel()+"</span></summary>";
   var fold=function(id,body){return "<details class='grp' data-g='"+id+"'"+(S.openG[id]?" open":"")+"><summary><span>"+t("g_"+id)+"</span></summary>"+body+"</details>"},grid=function(x){return "<div class='grid'>"+x+"</div>"},
-    yes=function(k){return "<label>"+t(k)+"<select data-k='"+k+"'>"+opt("1",S[k]?"1":"0",t(k==="paid"?"yes":"rp_1"))+opt("0",S[k]?"1":"0",t(k==="paid"?"no":"rp_0"))+"</select></label>"};
+    yes=function(k){return "<label>"+t(k)+"<select data-k='"+k+"'>"+opt("1",S[k]?"1":"0",t("yes"))+opt("0",S[k]?"1":"0",t("no"))+"</select></label>"};
   h+=groups()+fold("pay",field("electronic",t("electronic")))+fold("sarl",grid(yes("paid")+field("salary",t("salary"))))+
-    fold("rnr",yes("rnrPension")+"<p class='mut'>"+t("gn_rnr")+"</p>")+
     fold("port",grid("<label>"+t("portKind")+"<select data-k='portKind'>"+["share","none"].map(function(k){return opt(k,S.portKind,t("pk_"+k))}).join("")+"</select></label>"+field("portHi",t("portHi"))+field("portLo",t("portLo"))+field("portMa",t("portMa")))+"<p class='mut'>"+t("w4")+"</p>")+
     "<p class='mut'>"+t("exWarn")+"</p></details>";
   return h;
@@ -397,7 +402,7 @@ function form(){
   var h="<div class='top'><small>2027</small><span><button id='theme'>"+t(isDark()?"themeLight":"themeDark")+"</button> "+langButtons()+"</span></div><h1>"+t("title")+"</h1><p>"+t("sub")+"</p><p class='mut'>🔒 "+t("privS")+"</p>";
   h+="<nav>"+["main","info"].map(function(k){return "<button data-tab='"+k+"'"+(S.tab===k?" class='on' aria-current='page'":"")+">"+t("tab_"+k)+"</button>"}).join("")+"</nav>";
   if(S.tab==="main"){
-    h+=activity()+planner()+settings()+"<div class='actions'><button id='cmp' class='go'>"+t("tab_compare")+"</button><button id='go' class='go'>"+t("go")+"</button></div>";
+    h+=activity()+planner()+settings()+"<div class='card'><label class='tick'><input type='checkbox' data-k='pension'"+(S.pension?" checked":"")+"><span>"+t("penBox")+"</span></label><p class='mut'>"+t("penNote")+"</p></div>"+"<div class='actions'><button id='cmp' class='go'>"+t("tab_compare")+"</button><button id='go' class='go'>"+t("go")+"</button></div>";
     if(S.show)h+="<h2 id='res'>"+t("res")+"</h2><div id='out' aria-live='polite'></div>";
   }else{
   var li={fr:0,en:1,ar:3}[lang];
@@ -439,8 +444,7 @@ function results(){
     if(o.alt&&r.exAll>0){b+="<p class='mut'>"+t("withTax")+"</p>";
       if(r.exAll>r.exMa)b+="<p>"+t("without")+" <b data-alt='"+o.id+"'>"+money(o.alt.net)+"</b><br><small>"+t("unsettled")+"</small></p>";}
     if(o.port)b+=note(t(cash?"portWarn":"portSal"));
-    if(o.id==="rnr")b+="<p class='mut'>"+t(S.rnrPension?"rnrWith":"rnrWithout")+"</p>";
-    return "<details class='rk"+(o===top?" first":"")+"' data-id='"+o.id+"'"+(opened.indexOf(o.id)>=0?" open":"")+"><summary><div class='row'><span>"+o.name+"</span><b data-r='"+o.id+"'>"+money(o.x.net)+"</b></div>"+short+
+    return "<details class='rk"+(o===top?" first":"")+"' data-id='"+o.id+"'"+(opened.indexOf(o.id)>=0?" open":"")+"><summary><div class='row'><span>"+o.name+"</span><b data-r='"+o.id+"'>"+money(o.x.net)+"</b></div><small class='pen'>"+t((o.port?!cash:o.id==="sarl"&&S.paid||S.pension)?"penYes":"penNo")+"</small> "+short+
       (o.port&&cash?"":"<div class='bar'><i style='width:"+Math.max(0,o.x.net/max*100).toFixed(1)+"%'></i></div>")+"</summary>"+b+
       "<p class='mut'>"+t(o.f)+"</p><table><tr><td>"+t("lRev")+"</td><td>"+money(r.rev)+"</td></tr>"+
       Object.keys(o.x.lines).filter(function(k){return o.x.lines[k]!==0}).map(function(k){return "<tr><td>"+t(k==="client"?"client_":k)+"</td><td>− "+money(o.x.lines[k])+"</td></tr>"}).join("")+
@@ -459,7 +463,7 @@ function results(){
 }
 function change(e){
   var d=e.target.dataset,v=e.target.value;
-  if(d.k){S[d.k]=d.k==="paid"||d.k==="rnrPension"?v==="1":v;}
+  if(d.k){S[d.k]=d.k==="paid"?v==="1":d.k==="pension"?e.target.checked:v;}
   else if(d.s!==undefined){var q=S.streams[+d.s],f=d.f;
     if(f==="kind"){if(q.kind!==v){S.streams[+d.s]=newStream(v);keep();form();}return;}
     if(f==="cur"){if(q.cur!==v){q.cur=v;q.rate=RULES.fx[v]?RULES.fx[v].preset:"";keep();form();}return;}
@@ -513,6 +517,7 @@ function planner(){
   return h;
 }
 function how(r,x){return x.kind==="work"?(r.own.indexOf(x.i)>=0?t("r_"+r.status):t("r_port")):x.kind==="rent"?t(r.rentFinalUsed&&x.co?"r_rent20":"r_rent"):t("r_"+x.kind)}
+function penText(r,p,works){return !works.length?"":t((r.own.length&&(p.pension||r.status==="sarl"&&p.paid))||(r.own.length<works.length&&p.portKind!=="none")?"penYes":"penNo")}
 function pct(v){return (v*100).toLocaleString(LOC[lang],{maximumFractionDigits:1})+" %"}
 function planWarnings(){
   var w=[];
@@ -526,18 +531,18 @@ function planWarnings(){
   return w;
 }
 function showBest(){
-  var d=$("best"),p=params(),list=streamList(),bad=planWarnings(),h="<h2>"+t("bestTitle")+"</h2>";
+  var d=$("best"),p=params(),list=streamList(),bad=planWarnings(),q,h="<h2>"+t("bestTitle")+"</h2>";
   list.forEach(function(x,i){x.i=i});
   var tags=function(x){return "<p class='tag' style='display:block'>"+x+"</p>"};
   var live=list.filter(function(x){return x.annual>0}),works=live.filter(function(x){return x.kind==="work"});
-  var line=function(title,r,note){return "<div class='alt'>"+(title?"<small>"+title+"</small>":"")+"<div class='row'><span>"+live.map(function(x){return (x.i+1)+". "+how(r,x)}).join("<br>")+"</span><b>"+money(r.net)+"</b></div>"+(note?"<p class='mut'>"+note+"</p>":"")+"</div>"};
+  var line=function(title,r,note,q0){return "<div class='alt'>"+(title?"<small>"+title+"</small>":"")+"<div class='row'><span>"+live.map(function(x){return (x.i+1)+". "+how(r,x)}).join("<br>")+"</span><b>"+money(r.net)+"</b></div><small>"+penText(r,q0||q,works)+"</small>"+(note?"<p class='mut'>"+note+"</p>":"")+"</div>"};
   if(bad.length)h+=bad.map(tags).join("");
   else if(!live.length)h+="<p>"+t("noData")+"</p>";
   else{
-    var q=Object.assign({},p,{portKind:"share"}),R=plan(q,list,S.act,false),b=R.best,others=[],notes=[];
+    q=Object.assign({},p,{portKind:"share"});var R=plan(q,list,S.act,false),b=R.best,others=[],notes=[];
     if(!b)h+="<p>"+t("noFit")+"</p>";
     else{
-      h+="<p><span class='money' data-best='net'>"+money(b.net)+"</span><br>"+t("leftOf").replace("{t}",money(b.total))+"<br>"+t("costRate")+" : <b data-best='rate'>"+pct(b.cost)+"</b></p>";
+      h+="<p><span class='money' data-best='net'>"+money(b.net)+"</span><br>"+t("leftOf").replace("{t}",money(b.total))+"<br>"+t("costRate")+" : <b data-best='rate'>"+pct(b.cost)+"</b><br><small>"+penText(b,q,works)+"</small></p>";
       h+="<table class='how'>"+live.map(function(x){return "<tr><td>"+(x.i+1)+". "+t("k_"+x.kind)+"<br><small>"+money(x.annual)+"</small></td><td><b>"+how(b,x)+"</b></td></tr>"}).join("")+"</table>";
       if(b.check)h+=tags(t("check"));
       if(b.loss)h+=tags(t("loss"));
@@ -553,7 +558,7 @@ function showBest(){
       if(b2&&b&&b2.net>b.net+1)others.push(line(t("foreignTitle"),b2,t("unsettled")));
     }
     var cash=plan(Object.assign({},p,{portKind:"none"}),list,S.act,false).list.filter(function(r){return r.own.length<works.length})[0];
-    if(cash)others.push(line(t("cashTitle"),cash,t("cashNote")));
+    if(cash)others.push(line(t("cashTitle"),cash,t("cashNote"),{portKind:"none",pension:p.pension,paid:p.paid}));
     if(others.length)h+="<details id='others'><summary>"+t("others")+" ("+others.length+")</summary>"+others.join("")+"</details>";
     if(works.length&&(ACT[S.act]||ACT.other)[1]==="check")notes.push(t("cpuSkip"));
     notes.push(t("planNotes"),t("disclaimer"));
