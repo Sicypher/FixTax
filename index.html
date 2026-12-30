@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Simulateur fiscal freelance Maroc</title>
+<title>Morocco Freelance Tax Simulator</title>
 <meta name="description" content="Freelance au Maroc ? Découvrez votre revenu net annuel sous chaque régime fiscal, selon les règles de 2027. Gratuit, en français, anglais et arabe.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sicypher.github.io/FixTax/">
@@ -613,7 +613,7 @@ function guides(){
       (q.src.length?"<details class='gs'><summary>"+G.src+"</summary>"+q.src.map(function(s){return "<a href='"+s[1]+"' target='_blank' rel='noopener noreferrer'>"+s[0]+"</a>"}).join("<br>")+"</details>":"")+"</details>"}).join("");
 }
 /* state lives only in this variable: no cookies, no storage, no network */
-var lang="fr",S={act:"other",old:false,minRate:"",electronic:100,internet:400,elec:200,soft:200,bank:50,car:0,insRate:5,vignette:700,carType:"passenger",rentPaid:"",insur:"",repair:"",ads:"",travel:"",otherExp:"",goods:"",staff:"",fitout:"",fuel:"",interest:"",lease:"",leasePrice:"",openG:{},furn:5000,it:15000,acct:7000,setup:5000,paid:true,salary:3422.72,portHi:12,portMa:25,portKind:"none",pension:false,tab:"main",show:false,showG:false,gNet:"10000",gF:"1",gM:"0",streams:[{kind:"work",amount:"12000",months:12,cur:"MAD",rate:"",ma:false}]};
+var lang="en",S={act:"other",old:false,minRate:"",electronic:100,internet:400,elec:200,soft:200,bank:50,car:0,insRate:5,vignette:700,carType:"passenger",rentPaid:"",insur:"",repair:"",ads:"",travel:"",otherExp:"",goods:"",staff:"",fitout:"",fuel:"",interest:"",lease:"",leasePrice:"",openG:{},furn:5000,it:15000,acct:7000,setup:5000,paid:true,salary:3422.72,portHi:12,portMa:25,portKind:"none",pension:false,tab:"main",show:false,showG:false,gNet:"10000",gF:"1",gM:"0",streams:[{kind:"work",amount:"12000",months:12,cur:"MAD",rate:"",ma:false}]};
 var $=function(i){return document.getElementById(i)};
 function t(k){return T[lang][k]}
 /* A text is a sentence, or a list of separate points shown as bullets */
