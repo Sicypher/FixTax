@@ -40,7 +40,7 @@ nav button{flex:1;padding:8px 4px;font-size:.85rem;line-height:1.2}nav .on{backg
 #best h2{margin-top:0}#best p{margin:.3em 0}.how td{white-space:normal!important;vertical-align:middle}
 .alt{border-top:1px solid var(--line);padding:8px 0}.row{display:flex;justify-content:space-between;gap:10px;font-size:.875rem}.row b{white-space:nowrap}
 .foot{position:sticky;bottom:-18px;background:var(--card);padding:6px 0 18px;margin-bottom:-18px}
-.actions{position:fixed;inset-inline:0;bottom:0;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px max(16px,calc((100vw - 688px)/2)) calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}main{padding-bottom:96px}#res{scroll-margin-top:64px}#out{scroll-margin-top:64px}.actions .go{margin:0;line-height:1.25}
+.actions{position:fixed;inset-inline:0;bottom:0;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px max(16px,calc((100vw - 688px)/2)) calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}main{padding-bottom:96px}#res,#gres{scroll-margin-top:72px}.actions.one{grid-template-columns:1fr}.sv{display:block;margin-top:2px}#out{scroll-margin-top:64px}.actions .go{margin:0;line-height:1.25}
 body,nav{background-image:repeating-linear-gradient(0deg,rgba(120,95,50,.03) 0 1px,transparent 1px 3px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) body,:root:not([data-theme=light]) nav{background-image:none}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0f1420;--card:#182032;--ink:#e8edf7;--mut:#9fabc4;--line:#2e3a54;--acc:#93b2ff;--warn:#ffd48a;--warnbg:#3d2e10;--bad:#ffb4a8;--badbg:#43201b}:root[data-theme=dark] body,:root[data-theme=dark] nav{background-image:none}:root[data-theme=light]{color-scheme:light}
@@ -234,9 +234,24 @@ function compute(p,R_){
     sarlPaid:sarl(true),sarlUnpaid:sarl(false),rnr:rnr(),
     port:port(comHi),portLow:anyMa?null:port(rev*p.portLo)};
 }
+/* Tax and contributions the person (or the company) has to pay over the year. A Moroccan client keeps the 20 % tax back before paying (withheld), so it is left out. */
+var NOT_SAVED={costs:1,commission:1,fees:1,portEr:1,portEe:1};
+function setAside(lines,withheld){var s=0;for(var k in lines)if(!NOT_SAVED[k])s+=lines[k]||0;return Math.max(0,s-(withheld||0));}
+/* Reverse calculation: the smallest whole-dirham monthly bill per client that leaves at least `target` a year, billed over 12 months to n equal clients.
+   Money left never rises faster than the bill, so jumping ahead by the shortfall cannot skip an answer, even where contributions go up by steps. */
+function toCharge(p,target,n,ma,pick,R_){
+  var K=R_||RULES,step=12*n,m=0;
+  for(var i=0;i<20000&&m*step<=5e7;i++){
+    var cl=[];for(var j=0;j<n;j++)cl.push({annual:m*12,ma:ma});
+    var r=compute(Object.assign({},p,{clients:cl}),K),x=pick(r),d=target-x.net;
+    if(d<=1e-6)return {per:m,month:m*n,year:m*step,x:x,r:r};
+    m+=Math.max(1,Math.floor(d/step));
+  }
+  return null;
+}
 /* Activity: [AE, CPU] with ok = not named in the lists consulted, check = unsettled, no = excluded */
 var ACT={other:["ok","ok"],mgmt:["ok","check"],translator:["check","no"],it:["check","no"],expert:["check","no"],study:["no","no"],regulated:["no","no"]};
-if(typeof module!=="undefined")module.exports={compute:compute,plan:plan,expenses:expenses,depreciation:depreciation,RULES:RULES,ACT:ACT};
+if(typeof module!=="undefined")module.exports={compute:compute,plan:plan,expenses:expenses,depreciation:depreciation,setAside:setAside,toCharge:toCharge,RULES:RULES,ACT:ACT};
 </script>
 <script>
 "use strict";
@@ -338,8 +353,12 @@ Object.assign(T.ar,{"penBox": "إضافة اشتراك التقاعد", "penNote
 Object.assign(T.fr,{"penSal": "Retraite comprise (obligatoire avec un salaire)", "penOpt": "Sans retraite (facultative)", "penYour": "Retraite comprise (votre choix)", "penMix": "Retraite sur la part en portage seulement", "er": "Cotisations payées par la société (dont assurance maladie et retraite)", "ee": "Cotisations retenues sur votre salaire (dont assurance maladie et retraite)", "portEr": "Cotisations payées par la société de portage, sur votre part (dont assurance maladie et retraite)", "portEe": "Cotisations retenues sur votre salaire (dont assurance maladie et retraite)", "L_er": "Cotisations payées par la société (dont assurance maladie et retraite)", "L_ee": "Cotisations retenues sur votre salaire (dont assurance maladie et retraite) - SARL AU", "L_portEr": "Cotisations payées par la société de portage, sur votre part (dont assurance maladie et retraite)", "L_portEe": "Cotisations retenues sur votre salaire (dont assurance maladie et retraite) - portage"});
 Object.assign(T.en,{"penSal": "Pension included (mandatory with a salary)", "penOpt": "No pension (optional)", "penYour": "Pension included (your choice)", "penMix": "Pension on the portage part only", "er": "Social contributions paid by the company (including health insurance and pension)", "ee": "Social contributions taken from your salary (including health insurance and pension)", "portEr": "Social contributions paid by the intermediary, out of your share (including health insurance and pension)", "portEe": "Social contributions taken from your salary (including health insurance and pension)", "L_er": "Social contributions paid by the company (including health insurance and pension)", "L_ee": "Social contributions taken from your salary (including health insurance and pension) - SARL AU", "L_portEr": "Social contributions paid by the intermediary, out of your share (including health insurance and pension)", "L_portEe": "Social contributions taken from your salary (including health insurance and pension) - portage"});
 Object.assign(T.ar,{"penSal": "يشمل التقاعد (إجباري مع الأجر)", "penOpt": "بدون تقاعد (اختياري)", "penYour": "يشمل التقاعد (حسب اختيارك)", "penMix": "التقاعد على جزء الشركة الوسيطة فقط", "er": "اشتراكات تدفعها الشركة (تشمل التأمين عن المرض والتقاعد)", "ee": "اشتراكات تُقتطع من أجرك (تشمل التأمين عن المرض والتقاعد)", "portEr": "اشتراكات تدفعها الشركة الوسيطة من حصتك (تشمل التأمين عن المرض والتقاعد)", "portEe": "اشتراكات تُقتطع من أجرك (تشمل التأمين عن المرض والتقاعد)", "L_er": "اشتراكات تدفعها الشركة (تشمل التأمين عن المرض والتقاعد)", "L_ee": "اشتراكات تُقتطع من أجرك (تشمل التأمين عن المرض والتقاعد) - SARL AU", "L_portEr": "اشتراكات تدفعها الشركة الوسيطة من حصتك (تشمل التأمين عن المرض والتقاعد)", "L_portEe": "اشتراكات تُقتطع من أجرك (تشمل التأمين عن المرض والتقاعد) - Portage"});
+/* Stage 2: what to charge, set aside each month */
+Object.assign(T.fr,{"tab_goal": "Combien facturer ?", "gTitle": "Combien facturer ?", "gIntro": "Indiquez ce que vous voulez garder chaque mois, une fois vos impôts, vos cotisations et vos dépenses payés.", "gNet": "À garder par mois (MAD)", "gN": "Nombre de clients", "gWhere": "Où sont vos clients ?", "gGo": "Voir combien facturer", "gRes": "À facturer chaque mois", "gFor": "Pour garder <b>{x}</b> par mois.", "gNote": "Montants hors TVA, sur 12 mois, à parts égales entre vos clients.", "gM": "{x}", "gPer": "Soit {x} par client", "gBest": "Le moins à facturer", "gWith": "Ce montant tient compte de la taxe de 20 % sur ce qu'un même client vous paie au-delà de 100 000 MAD par an.", "gEmpty": "Indiquez le montant que vous voulez garder.", "gMax": "Montant trop élevé pour ce calcul.", "saveM": "À mettre de côté pour l'impôt et les cotisations : {x} par mois", "saveCo": "La société doit mettre de côté, pour l'impôt et les cotisations : {x} par mois", "saveNone": "Rien à mettre de côté", "saveNoneWhy": "La société de portage paie elle-même les cotisations et l'impôt sur le salaire.", "saveWhy": "À mettre de côté : l'impôt et les cotisations de l'année, divisés par 12.", "saveMa": "La taxe de 20 % n'y est pas : un client au Maroc la retient avant de vous payer."});
+Object.assign(T.en,{"tab_goal": "What to charge", "gTitle": "What should you charge?", "gIntro": "Enter what you want to keep each month, once your taxes, contributions and costs are paid.", "gNet": "To keep per month (MAD)", "gN": "Number of clients", "gWhere": "Where are your clients?", "gGo": "See what to charge", "gRes": "What to bill each month", "gFor": "To keep <b>{x}</b> a month.", "gNote": "Amounts before VAT, over 12 months, split equally between your clients.", "gM": "{x}", "gPer": "{x} per client", "gBest": "Lowest bill", "gWith": "This includes the 20% tax on what one client pays you above MAD 100,000 a year.", "gEmpty": "Enter the amount you want to keep.", "gMax": "This amount is too high to work out.", "saveM": "Set aside for tax and contributions: {x} a month", "saveCo": "The company should set aside for tax and contributions: {x} a month", "saveNone": "Nothing to set aside", "saveNoneWhy": "The intermediary pays the contributions and the tax on your salary.", "saveWhy": "Set aside: the year's tax and contributions, divided by 12.", "saveMa": "The 20% tax is not in it: a client in Morocco keeps it back before paying you."});
+Object.assign(T.ar,{"tab_goal": "كم أطلب من زبنائي؟", "gTitle": "كم أطلب من زبنائي؟", "gIntro": "أدخل المبلغ الذي تريد أن يتبقى لك كل شهر، بعد أداء الضرائب والاشتراكات والمصاريف.", "gNet": "ما تريد أن يتبقى لك شهرياً (بالدرهم)", "gN": "عدد الزبناء", "gWhere": "أين يوجد زبناؤك؟", "gGo": "احسب المبلغ", "gRes": "المبلغ الذي يجب أن تطلبه شهرياً", "gFor": "ليتبقى لك <b>{x}</b> شهرياً.", "gNote": "المبالغ دون الضريبة على القيمة المضافة، على 12 شهراً، موزعة بالتساوي بين زبنائك.", "gM": "{x}", "gPer": "أي {x} لكل زبون", "gBest": "الخيار الأقل كلفة", "gWith": "يشمل هذا المبلغ ضريبة 20% على ما يتجاوز 100.000 درهم في السنة مما يؤديه لك زبون واحد.", "gEmpty": "أدخل المبلغ الذي تريد أن يتبقى لك.", "gMax": "المبلغ كبير جداً، لا يمكن حسابه.", "saveM": "ادخر للضرائب والاشتراكات: {x} شهرياً", "saveCo": "على الشركة أن تدخر للضرائب والاشتراكات: {x} شهرياً", "saveNone": "لا شيء تدخره للضرائب والاشتراكات", "saveNoneWhy": "الشركة الوسيطة هي التي تدفع الاشتراكات والضريبة على الأجر.", "saveWhy": "المبلغ الذي تدخره: ضرائب واشتراكات السنة مقسومة على 12.", "saveMa": "لا يشمل ضريبة 20%، لأن الزبون في المغرب يقتطعها قبل أن يدفع لك."});
 /* state lives only in this variable: no cookies, no storage, no network */
-var lang="fr",S={act:"other",electronic:100,internet:400,elec:200,soft:200,bank:50,car:0,insRate:5,vignette:700,carType:"passenger",rentPaid:"",insur:"",repair:"",ads:"",travel:"",otherExp:"",goods:"",staff:"",fitout:"",fuel:"",interest:"",lease:"",leasePrice:"",openG:{},furn:5000,it:15000,acct:7000,setup:5000,paid:true,salary:3422.72,portHi:20,portLo:15,portMa:25,portKind:"share",pension:false,tab:"main",show:false,streams:[{kind:"work",amount:"12000",months:12,cur:"MAD",rate:"",ma:false}]};
+var lang="fr",S={act:"other",electronic:100,internet:400,elec:200,soft:200,bank:50,car:0,insRate:5,vignette:700,carType:"passenger",rentPaid:"",insur:"",repair:"",ads:"",travel:"",otherExp:"",goods:"",staff:"",fitout:"",fuel:"",interest:"",lease:"",leasePrice:"",openG:{},furn:5000,it:15000,acct:7000,setup:5000,paid:true,salary:3422.72,portHi:20,portLo:15,portMa:25,portKind:"share",pension:false,tab:"main",show:false,showG:false,gNet:"10000",gN:"1",gMa:false,streams:[{kind:"work",amount:"12000",months:12,cur:"MAD",rate:"",ma:false}]};
 var $=function(i){return document.getElementById(i)};
 function t(k){return T[lang][k]}
 /* Reads 12000, 12 000, 12,000, 12.000, 12.000,50 and Arabic digits. dec=true: rates and percentages, where a single separator is always the decimal point. Returns null if unreadable. */
@@ -402,24 +421,41 @@ function settings(){
 }
 function keep(){if($("costs"))S.openC=$("costs").open;document.querySelectorAll(".grp").forEach(function(d){S.openG[d.dataset.g]=d.open})}
 function isDark(){var x=document.documentElement.dataset.theme;return x?x==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
+function penBox(){return "<div class='card'><label class='tick'><input type='checkbox' data-k='pension'"+(S.pension?" checked":"")+"><span>"+t("penBox")+"</span></label><p class='mut'>"+t("penNote")+"</p></div>"}
 function form(){
   var h="<div class='top'><small>2027</small><span><button id='theme'>"+t(isDark()?"themeLight":"themeDark")+"</button> "+langButtons()+"</span></div><h1>"+t("title")+"</h1><p>"+t("sub")+"</p><p class='mut'>🔒 "+t("privS")+"</p>";
-  h+="<nav>"+["main","info"].map(function(k){return "<button data-tab='"+k+"'"+(S.tab===k?" class='on' aria-current='page'":"")+">"+t("tab_"+k)+"</button>"}).join("")+"</nav>";
+  h+="<nav>"+["main","goal","info"].map(function(k){return "<button data-tab='"+k+"'"+(S.tab===k?" class='on' aria-current='page'":"")+">"+t("tab_"+k)+"</button>"}).join("")+"</nav>";
   if(S.tab==="main"){
-    h+=activity()+planner()+settings()+"<div class='card'><label class='tick'><input type='checkbox' data-k='pension'"+(S.pension?" checked":"")+"><span>"+t("penBox")+"</span></label><p class='mut'>"+t("penNote")+"</p></div>"+"<div class='actions'><button id='cmp' class='go'>"+t("tab_compare")+"</button><button id='go' class='go'>"+t("go")+"</button></div>";
+    h+=activity()+planner()+settings()+penBox()+"<div class='actions'><button id='cmp' class='go'>"+t("tab_compare")+"</button><button id='go' class='go'>"+t("go")+"</button></div>";
     if(S.show)h+="<h2 id='res'>"+t("res")+"</h2><div id='out' aria-live='polite'></div>";
+  }else if(S.tab==="goal"){
+    h+="<h2>"+t("gTitle")+"</h2><p class='mut'>"+t("gIntro")+"</p><div class='card'>"+field("gNet",t("gNet"))+"<div class='grid'><label>"+t("gN")+"<select data-k='gN'>"+[1,2,3,4,5,6,7,8,9,10].map(function(k){return opt(k,S.gN,k)}).join("")+"</select></label><label>"+t("gWhere")+"<select data-k='gMa'>"+opt("0",S.gMa?"1":"0",t("abroad"))+opt("1",S.gMa?"1":"0",t("morocco"))+"</select></label></div></div>"+
+      activity()+settings()+penBox()+"<div class='actions one'><button id='gcalc' class='go'>"+t("gGo")+"</button></div>";
+    if(S.showG)h+="<h2 id='gres'>"+t("gRes")+"</h2><div id='gout' aria-live='polite'></div>";
   }else{
   var li={fr:0,en:1,ar:3}[lang];
   h+="<p class='mut'>🔒 "+t("priv")+"</p><h2 id='lf'>"+t("lfTitle")+"</h2><p class='mut'>"+t("lfIntro")+"</p>"+LF[lang].map(function(g){return "<details class='card lf'><summary>"+g[0]+"</summary><ul>"+g[1].map(function(x){return "<li>"+x+"</li>"}).join("")+"</ul></details>"}).join("")+"<ul>"+BO.map(function(b){return "<li><a href='"+b[2]+"' target='_blank' rel='noopener noreferrer'>"+b[li]+"</a></li>"}).join("")+"</ul>";
   h+="<h2>"+t("learn")+"</h2>"+[6,1,2,3,4,5].map(function(i){return "<details class='card'><summary>"+t("q"+i)+"</summary><p>"+t("a"+i)+"</p></details>"}).join("");
   h+="<h2>"+t("src")+"</h2><p class='mut'>"+t("checked")+" "+RULES.checked+". "+t("srcNote")+"</p><ul>"+SRC.map(function(s){return "<li><a href='"+s[1]+"' target='_blank' rel='noopener noreferrer'>"+s[0][IDX[lang]]+"</a></li>"}).join("")+"</ul>";
   }
-  $("app").innerHTML=h;document.documentElement.lang=lang;document.title=t("title");results();
+  $("app").innerHTML=h;document.documentElement.lang=lang;document.title=t("title");results();goalResults();
 }
-function warnings(){
-  var w=planWarnings();
+function warnings(settingsOnly){
+  var w=planWarnings(settingsOnly);
   if(S.paid&&num(S.salary)<RULES.minWage)w.push(t("minw"));
   return w.map(function(x){return "<p class='tag' style='display:block'>"+x+"</p>"}).join("");
+}
+function calcTable(o,x,rev){
+  return "<p class='mut'>"+t(o.f)+"</p><table><tr><td>"+t("lRev")+"</td><td>"+money(rev)+"</td></tr>"+
+    Object.keys(x.lines).filter(function(k){return x.lines[k]!==0}).map(function(k){return "<tr><td>"+t(k==="client"?"client_":k)+"</td><td>− "+money(x.lines[k])+"</td></tr>"}).join("")+
+    "<tr><th>"+t("left")+"</th><td><b>"+money(x.net)+"</b></td></tr></table>";
+}
+function penKey(o,cash){return o.port?(cash?"penNo":"penSal"):o.id==="sarl"&&S.paid?"penSal":S.pension?"penYour":"penOpt"}
+/* Set aside each month: [short line, explanation]. Cash portage shows nothing, because its tax is not counted. */
+function saveText(o,x,exMa,cash){
+  if(o.port)return cash?["",""]:[t("saveNone"),t("saveNoneWhy")];
+  var held=o.id==="ae"||o.id==="cpu"?exMa*RULES.clientRate:0,v=setAside(x.lines,held)/12;
+  return [t(o.id==="sarl"?"saveCo":"saveM").replace("{x}","<b data-save='"+o.id+"'>"+money(v)+"</b>"),t("saveWhy")+(held>0?" "+t("saveMa"):"")];
 }
 function results(){
   if(!$("out"))return;
@@ -441,18 +477,16 @@ function results(){
   var h=warnings()+"<p>"+t("rev")+" : <b>"+money(r.rev)+"</b><br><small>"+t("disclaimer")+" "+t("before")+"</small></p>";
   var tag=function(x,c){return "<span class='tag"+(c?" "+c:"")+"'>"+x+"</span>"},note=function(x){return "<p class='tag' style='display:block'>"+x+"</p>"};
   function card(o){
-    var short=(o===top?tag(t("best"),"ok"):"")+(o.over?tag(t("overS")):"")+(o.el==="check"?tag(t("checkS")):""),b="";
+    var short=(o===top?tag(t("best"),"ok"):"")+(o.over?tag(t("overS")):"")+(o.el==="check"?tag(t("checkS")):""),b="",sv=saveText(o,o.x,r.exMa,cash);
     if(o.el==="check")b+=note(t("check"));
     if(o.over)b+=note(t("over").replace("{s}",money(o.id==="ae"?RULES.aeCap:RULES.cpuCap)).replace("{c}",money(o.id==="ae"?RULES.aeCapTrade:RULES.cpuCapTrade)));
     if(o.x.loss)b+=note(t("loss"));
     if(o.alt&&r.exAll>0){b+="<p class='mut'>"+t("withTax")+"</p>";
       if(r.exAll>r.exMa)b+="<p>"+t("without")+" <b data-alt='"+o.id+"'>"+money(o.alt.net)+"</b><br><small>"+t("unsettled")+"</small></p>";}
     if(o.port)b+=note(t(cash?"portWarn":"portSal"));
-    return "<details class='rk"+(o===top?" first":"")+"' data-id='"+o.id+"'"+(opened.indexOf(o.id)>=0?" open":"")+"><summary><div class='row'><span>"+o.name+"</span><b data-r='"+o.id+"'>"+money(o.x.net)+"</b></div><small class='pen'>"+t(o.port?(cash?"penNo":"penSal"):o.id==="sarl"&&S.paid?"penSal":S.pension?"penYour":"penOpt")+"</small> "+short+
+    return "<details class='rk"+(o===top?" first":"")+"' data-id='"+o.id+"'"+(opened.indexOf(o.id)>=0?" open":"")+"><summary><div class='row'><span>"+o.name+"</span><b data-r='"+o.id+"'>"+money(o.x.net)+"</b></div><small class='pen'>"+t(penKey(o,cash))+"</small> "+short+(sv[0]?"<small class='sv'>"+sv[0]+"</small>":"")+
       (o.port&&cash?"":"<div class='bar'><i style='width:"+Math.max(0,o.x.net/max*100).toFixed(1)+"%'></i></div>")+"</summary>"+b+
-      "<p class='mut'>"+t(o.f)+"</p><table><tr><td>"+t("lRev")+"</td><td>"+money(r.rev)+"</td></tr>"+
-      Object.keys(o.x.lines).filter(function(k){return o.x.lines[k]!==0}).map(function(k){return "<tr><td>"+t(k==="client"?"client_":k)+"</td><td>− "+money(o.x.lines[k])+"</td></tr>"}).join("")+
-      "<tr><th>"+t("left")+"</th><td><b>"+money(o.x.net)+"</b></td></tr></table></details>";
+      (sv[1]?"<p class='mut'>"+sv[1]+"</p>":"")+calcTable(o,o.x,r.rev)+"</details>";
   }
   h+="<p class='mut'>"+t("tapRow")+"</p><div class='card rank'>"+ranked.map(card).join("")+"</div>";
   if(apart.length)h+="<h3>"+t("cashTitle")+"</h3><div class='card rank'>"+apart.map(card).join("")+"</div>";
@@ -465,9 +499,46 @@ function results(){
   h+="<p class='mut'>"+t("notIn")+"</p>";
   $("out").innerHTML=h;
 }
+/* What to charge to keep a given amount */
+function goalResults(){
+  if(!$("gout"))return;
+  var opened=[].map.call(document.querySelectorAll("#gout details[open]"),function(x){return x.dataset.id}),
+    p=params(),n=Math.min(10,Math.max(1,Math.round(num(S.gN)||1))),ma=S.gMa,want=num(S.gNet),a=ACT[S.act],cash=p.portKind==="none";
+  if(!(want>0)){$("gout").innerHTML=warnings(true)+"<p>"+t("gEmpty")+"</p>";return;}
+  var solve=function(pick){return toCharge(p,want*12,n,ma,pick)};
+  var rows=[{id:"ae",name:t("ae"),pick:function(r){return r.ae},alt:function(r){return r.aeNo},el:a[0],cap:RULES.aeCap,capT:RULES.aeCapTrade,f:"fae"},
+    {id:"cpu",name:t("cpu"),pick:function(r){return r.cpu},alt:function(r){return r.cpuNo},el:a[1]==="check"?"unsure":a[1],cap:RULES.cpuCap,capT:RULES.cpuCapTrade,f:"fcpu"},
+    {id:"sarl",name:t("sarl")+" — "+t(S.paid?"sarlPaid":"sarlUnpaid"),pick:function(r){return S.paid?r.sarlPaid:r.sarlUnpaid},el:"ok",f:"fsarl"},
+    {id:"rnr",name:t("rnr"),pick:function(r){return r.rnr},el:"ok",f:"frnr"},
+    {id:"port",name:t("port")+" "+Math.round((ma?p.portMa:p.portHi)*100)+" %",pick:function(r){return r.port},el:"ok",f:"fport",port:true}];
+  if(!ma)rows.push({id:"portLow",name:t("portLow")+" "+Math.round(p.portLo*100)+" %",pick:function(r){return r.portLow},el:"ok",f:"fport",port:true});
+  var out=function(o){return o.el==="no"||o.el==="unsure"};
+  rows.forEach(function(o){if(!out(o)){o.s=solve(o.pick);o.over=!!(o.s&&o.cap&&o.s.year>o.cap);}});
+  var val=function(o){return o.s?o.s.month:Infinity},list=rows.filter(function(o){return !out(o)&&!(o.port&&cash)}).sort(function(x,y){return val(x)-val(y)}),
+    apart=rows.filter(function(o){return o.port&&cash}),off=rows.filter(out),top=list.filter(function(o){return o.s&&!o.over})[0];
+  var tag=function(x,c){return "<span class='tag"+(c?" "+c:"")+"'>"+x+"</span>"},note=function(x){return "<p class='tag' style='display:block'>"+x+"</p>"};
+  function card(o){
+    if(!o.s)return "<div class='rk' style='padding:12px 0'><div class='row'><span>"+o.name+"</span><b data-g='"+o.id+"'>-</b></div><small>"+t("gMax")+"</small></div>";
+    var x=o.s.x,sv=saveText(o,x,o.s.r.exMa,cash),b="",alt;
+    if(o.el==="check")b+=note(t("check"));
+    if(o.over)b+=note(t("over").replace("{s}",money(o.cap)).replace("{c}",money(o.capT)));
+    if(x.loss)b+=note(t("loss"));
+    if(o.alt&&o.s.r.exAll>0){b+="<p class='mut'>"+t("gWith")+"</p>";
+      if(!ma&&(alt=solve(o.alt)))b+="<p>"+t("without")+" <b data-galt='"+o.id+"'>"+t("gM").replace("{x}",money(alt.month))+"</b><br><small>"+t("unsettled")+"</small></p>";}
+    if(o.port)b+=note(t(cash?"portWarn":"portSal"));
+    if(sv[1])b+="<p class='mut'>"+sv[1]+"</p>";
+    return "<details class='rk"+(o===top?" first":"")+"' data-id='"+o.id+"'"+(opened.indexOf(o.id)>=0?" open":"")+"><summary><div class='row'><span>"+o.name+"</span><b data-g='"+o.id+"' data-v='"+o.s.month+"'>"+t("gM").replace("{x}",money(o.s.month))+"</b></div>"+
+      (n>1?"<small class='sv'>"+t("gPer").replace("{x}",money(o.s.per))+"</small>":"")+"<small class='pen'>"+t(penKey(o,cash))+"</small> "+
+      (o===top?tag(t("gBest"),"ok"):"")+(o.over?tag(t("overS")):"")+(o.el==="check"?tag(t("checkS")):"")+(sv[0]?"<small class='sv'>"+sv[0]+"</small>":"")+"</summary>"+b+calcTable(o,x,o.s.year)+"</details>";
+  }
+  var h=warnings(true)+"<p>"+t("gFor").replace("{x}",money(want))+"<br><small>"+t("gNote")+" "+t("disclaimer")+" "+t("before")+"</small></p><p class='mut'>"+t("tapRow")+"</p><div class='card rank'>"+list.map(card).join("")+"</div>";
+  if(apart.length)h+="<h3>"+t("cashTitle")+"</h3><div class='card rank'>"+apart.map(card).join("")+"</div>";
+  if(off.length)h+="<div class='card off'>"+off.map(function(o){return "<h3>"+o.name+"</h3>"+tag(t(o.el==="no"?"excluded":"unsure"),"no")}).join("")+"</div>";
+  $("gout").innerHTML=h+"<p class='mut'>"+t("notIn")+"</p>";
+}
 function change(e){
   var d=e.target.dataset,v=e.target.value;
-  if(d.k){S[d.k]=d.k==="paid"?v==="1":d.k==="pension"?e.target.checked:v;}
+  if(d.k){S[d.k]=d.k==="paid"||d.k==="gMa"?v==="1":d.k==="pension"?e.target.checked:v;}
   else if(d.s!==undefined){var q=S.streams[+d.s],f=d.f;
     if(f==="kind"){if(q.kind!==v){S.streams[+d.s]=newStream(v);keep();form();}return;}
     if(f==="cur"){if(q.cur!==v){q.cur=v;q.rate=RULES.fx[v]?RULES.fx[v].preset:"";keep();form();}return;}
@@ -476,7 +547,7 @@ function change(e){
   else return;
   if($("costsum"))$("costsum").textContent=costLabel();
   document.querySelectorAll("[data-gs]").forEach(function(b){b.textContent=money(groupSum(b.dataset.gs))});
-  results();
+  results();goalResults();
 }
 document.addEventListener("input",change);
 document.addEventListener("click",function(e){
@@ -484,6 +555,7 @@ document.addEventListener("click",function(e){
   if(b.dataset.tab){keep();S.tab=b.dataset.tab;form();window.scrollTo(0,0);return;}
   if(b.id==="theme"){document.documentElement.dataset.theme=isDark()?"light":"dark";keep();form();return;}
   if(b.dataset.lang){setLang(b.dataset.lang);keep();form();return;}
+  else if(b.id==="gcalc"){S.showG=true;keep();form();$("gres").scrollIntoView();return;}
   else if(b.id==="cmp"){S.show=true;keep();form();$("res").scrollIntoView();return;}
   else if(b.id==="sadd"){if(S.streams.length<3)S.streams.push(newStream());}
   else if(b.dataset.sdel!==undefined)S.streams.splice(+b.dataset.sdel,1);
@@ -530,9 +602,10 @@ function penText(r,p,works){
   return t({sal:"penSal",your:"penYour",opt:"penOpt"}[own]);
 }
 function pct(v){return (v*100).toLocaleString(LOC[lang],{maximumFractionDigits:1})+" %"}
-function planWarnings(){
+function planWarnings(settingsOnly){
   var w=[];
   ["electronic"].concat.apply(["electronic"],GROUPS.map(function(g){return g[1].filter(function(k){return k!=="carType"})})).concat(["salary","portHi","portLo","portMa"]).forEach(function(k){if(parse(S[k],DEC[k])===null)w.push(t("unread").replace("{f}",flabel(k)).replace("{v}",esc(S[k])))});
+  if(settingsOnly){if(parse(S.gNet)===null)w.push(t("unread").replace("{f}",t("gNet")).replace("{v}",esc(S.gNet)));return w;}
   S.streams.forEach(function(c,i){
     var n=t("income")+" "+(i+1)+" : ",f=c.kind==="work"?["amount","months"].concat(c.cur!=="MAD"?["rate"]:[]):c.kind==="shares"?["amount","sales"]:["amount"];
     f.forEach(function(k){if(parse(c[k],k==="rate")===null)w.push(n+t("unreadShort").replace("{v}",esc(c[k])))});
@@ -553,7 +626,7 @@ function showBest(){
     q=Object.assign({},p,{portKind:"share"});var R=plan(q,list,S.act,false),b=R.best,others=[],notes=[];
     if(!b)h+="<p>"+t("noFit")+"</p>";
     else{
-      h+="<p><span class='money' data-best='net'>"+money(b.net)+"</span><br>"+t("leftOf").replace("{t}",money(b.total))+"<br>"+t("costRate")+" : <b data-best='rate'>"+pct(b.cost)+"</b><br><small>"+penText(b,q,works)+"</small></p>";
+      h+="<p><span class='money' data-best='net'>"+money(b.net)+"</span><br>"+t("leftOf").replace("{t}",money(b.total))+"<br>"+t("costRate")+" : <b data-best='rate'>"+pct(b.cost)+"</b><br><small>"+penText(b,q,works)+"</small>"+(works.length&&works.length===live.length&&b.own.length===works.length?"<small class='sv'>"+saveText({id:b.status},{lines:b.lines},b.status==="ae"||b.status==="cpu"?works.reduce(function(s,x){return s+(x.ma?Math.max(0,x.annual-RULES.clientLimit):0)},0):0,false)[0]+"</small>":"")+"</p>";
       h+="<table class='how'>"+live.map(function(x){return "<tr><td>"+(x.i+1)+". "+t("k_"+x.kind)+"<br><small>"+money(x.annual)+"</small></td><td><b>"+how(b,x)+"</b></td></tr>"}).join("")+"</table>";
       if(b.check)h+=tags(t("check"));
       if(b.loss)h+=tags(t("loss"));
