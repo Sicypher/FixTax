@@ -207,7 +207,7 @@ h1{background:var(--sl);color:var(--st);border-inline-start:10px solid var(--tip
 .x1 #best h2:first-child{margin-top:0!important}
 .x1 #app:not(.fi) ul:not(#costs ul):not(.rk ul){list-style:none;padding:0}
 .x1 #app:not(.fi) ul:not(#costs ul):not(.rk ul)>li{margin:0;padding:7px 0}
-.desc{font-size:1.12rem;margin:.2em 0 .5em}.rights{text-align:center;margin:28px 0 8px}.pc{list-style:none;margin:.6em 0;padding:0}.pc li{padding-inline-start:1.4em;position:relative;margin:.3em 0}.pc li:before{content:"+";font-weight:700;position:absolute;inset-inline-start:.2em}.pc li.no:before{content:"\2212"}
+html h1.nm{display:flex;align-items:center;white-space:nowrap}h1.nm i{font-style:normal;font-weight:400;opacity:.55;margin:0 .4em}.desc{font-size:1.12rem;margin:.2em 0 .5em}.rights{text-align:center;margin:28px 0 8px}.pc{list-style:none;margin:.6em 0;padding:0}.pc li{padding-inline-start:1.4em;position:relative;margin:.3em 0}.pc li:before{content:"+";font-weight:700;position:absolute;inset-inline-start:.2em}.pc li.no:before{content:"\2212"}
 </style>
 </head>
 <body>
@@ -836,7 +836,7 @@ var ICO="<svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='cur
 function isDark(){var x=document.documentElement.dataset.theme;return x?x==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
 function penBox(){return "<div class='card'><label class='tick'><input type='checkbox' data-k='pension'"+(S.pension?" checked":"")+"><span>"+t("penBox")+"</span></label><p class='mut'>"+t("penNote")+"</p></div>"}
 function form(){
-  var h="<div class='top'><small>2027</small><span><button id='theme' aria-label='"+t(isDark()?"themeLight":"themeDark")+"' title='"+t(isDark()?"themeLight":"themeDark")+"'>"+(isDark()?SUN:MOON)+"</button> "+langButtons()+"</span></div><h1>"+t("name")+"</h1><p class='desc'><b>"+t("title")+"</b></p><p>"+t("sub")+"</p><p class='mut'>🔒 "+t("priv")+"</p>";
+  var h="<div class='top'><small>2027</small><span><button id='theme' aria-label='"+t(isDark()?"themeLight":"themeDark")+"' title='"+t(isDark()?"themeLight":"themeDark")+"'>"+(isDark()?SUN:MOON)+"</button> "+langButtons()+"</span></div><h1 class='nm'>"+(lang==="ar"?[T.ar.name,T.en.name]:[T.en.name,T.ar.name]).map(function(x,i){return "<bdi lang='"+(x===T.ar.name?"ar":"en")+"'>"+x+"</bdi>"}).join("<i aria-hidden='true'>|</i>")+"</h1><p class='desc'><b>"+t("title")+"</b></p><p>"+t("sub")+"</p><p class='mut'>🔒 "+t("priv")+"</p>";
   h+="<nav>"+["main","goal","info"].map(function(k){return "<button data-tab='"+k+"'"+(S.tab===k?" class='on' aria-current='page'":"")+">"+t("tab_"+k)+"</button>"}).join("")+"</nav>";
   if(S.tab==="main"){
     h+=activity()+planner()+settings()+penBox()+oldBox()+"<div class='actions'><button id='cmp' class='go'>"+t("tab_compare")+"</button><button id='go' class='go'>"+t("go")+"</button></div>";
