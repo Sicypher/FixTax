@@ -699,7 +699,7 @@ var ICO="<svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='cur
 function isDark(){var x=document.documentElement.dataset.theme;return x?x==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
 function penBox(){return "<div class='card'><label class='tick'><input type='checkbox' data-k='pension'"+(S.pension?" checked":"")+"><span>"+t("penBox")+"</span></label><p class='mut'>"+t("penNote")+"</p></div>"}
 function form(){
-  var h="<div class='top'><small>2027</small><span><button id='theme' aria-label='"+t(isDark()?"themeLight":"themeDark")+"' title='"+t(isDark()?"themeLight":"themeDark")+"'>"+(isDark()?SUN:MOON)+"</button> "+langButtons()+"</span></div><h1>"+t("title")+"</h1><p>"+t("sub")+"</p>";
+  var h="<div class='top'><small>2027</small><span><button id='theme' aria-label='"+t(isDark()?"themeLight":"themeDark")+"' title='"+t(isDark()?"themeLight":"themeDark")+"'>"+(isDark()?SUN:MOON)+"</button> "+langButtons()+"</span></div><h1>"+t("title")+"</h1><p>"+t("sub")+"</p><p class='mut'>🔒 "+t("priv")+"</p>";
   h+="<nav>"+["main","goal","info"].map(function(k){return "<button data-tab='"+k+"'"+(S.tab===k?" class='on' aria-current='page'":"")+">"+t("tab_"+k)+"</button>"}).join("")+"</nav>";
   if(S.tab==="main"){
     h+=activity()+planner()+settings()+penBox()+oldBox()+"<div class='actions'><button id='cmp' class='go'>"+t("tab_compare")+"</button><button id='go' class='go'>"+t("go")+"</button></div>";
@@ -710,7 +710,7 @@ function form(){
     if(S.showG)h+="<h2 id='gres'>"+t("gRes")+"</h2><div id='gout' aria-live='polite'></div>";
   }else{
   var li={fr:0,en:1,ar:3}[lang];
-  h+="<p class='mut'>🔒 "+t("priv")+"</p>"+guides()+"<h2 id='lf'>"+t("lfTitle")+"</h2><p class='mut'>"+t("lfIntro")+"</p>"+LF[lang].map(function(g){return "<details class='card lf'><summary>"+g[0]+"</summary><ul>"+g[1].map(function(x){return "<li>"+x+"</li>"}).join("")+"</ul></details>"}).join("")+"<ul>"+BO.map(function(b){return "<li><a href='"+b[2]+"' target='_blank' rel='noopener noreferrer'>"+b[li]+"</a></li>"}).join("")+"</ul>";
+  h+=guides()+"<h2 id='lf'>"+t("lfTitle")+"</h2><p class='mut'>"+t("lfIntro")+"</p>"+LF[lang].map(function(g){return "<details class='card lf'><summary>"+g[0]+"</summary><ul>"+g[1].map(function(x){return "<li>"+x+"</li>"}).join("")+"</ul></details>"}).join("")+"<ul>"+BO.map(function(b){return "<li><a href='"+b[2]+"' target='_blank' rel='noopener noreferrer'>"+b[li]+"</a></li>"}).join("")+"</ul>";
   h+="<h2>"+t("learn")+"</h2>"+[6,1,2,3,4,5].map(function(i){return "<details class='card'><summary>"+t("q"+i)+"</summary>"+pts(t("a"+i))+"</details>"}).join("");
   h+="<h2>"+t("src")+"</h2><p class='mut'>"+t("checked")+" "+RULES.checked+"</p>"+rich("srcNote")+"<ul>"+SRC.map(function(s){return "<li><a href='"+s[1]+"' target='_blank' rel='noopener noreferrer'>"+s[0][IDX[lang]]+"</a></li>"}).join("")+"</ul>";
   }
