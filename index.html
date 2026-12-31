@@ -755,7 +755,7 @@ function guides(){
     P=[[h[0],ul(q.g)]];
     if(q.ph)q.ph.forEach(function(x){P.push([x[0],x[1].map(block).join("")])});
     else{P.push([h[1],q.hh||k==="port"?ul(q.s):ol(q.s)]);if(q.t.length)P.push([h[2],rows(q.t)])}
-    return "<details class='card gd' id='g-"+k+"'><summary>"+(q.name||t(k))+"</summary>"+(k==="sarl"?"<p class='who'>"+G.whoIS+"</p>":/^(ae|cpu|rnr)$/.test(k)?"<p class='who'>"+G.whoIR+"</p>":"")+"<div class='gt n"+P.length+"'>"+P.map(function(x,i){return "<button data-gt='"+i+"' aria-pressed='"+!i+"'>"+x[0]+"</button>"}).join("")+"</div>"+
+    return "<details class='card gd' id='g-"+k+"'><summary>"+(q.name||t(k))+"</summary>"+whenBox(k)+(k==="sarl"?"<p class='who'>"+G.whoIS+"</p>":/^(ae|cpu|rnr)$/.test(k)?"<p class='who'>"+G.whoIR+"</p>":"")+"<div class='gt n"+P.length+"'>"+P.map(function(x,i){return "<button data-gt='"+i+"' aria-pressed='"+!i+"'>"+x[0]+"</button>"}).join("")+"</div>"+
       (q.pdf?"<p><a class='pdf' href='"+q.pdf[1]+"' target='_blank' rel='noopener'>📄 "+q.pdf[0]+"</a></p>":"")+P.map(function(x,i){return "<div class='gp'"+(i?" hidden":"")+">"+x[1]+(/<b>\*<\/b>/.test(x[1])?"<p class='mut'>"+G.n+"</p>":"")+"</div>"}).join("")+
       (q.src.length?"<details class='gs'><summary>"+G.src+"</summary>"+q.src.map(function(s){return "<a href='"+s[1]+"' target='_blank' rel='noopener noreferrer'>"+s[0]+"</a>"}).join("<br>")+"</details>":"")+"</details>"}).join("");
 }
@@ -765,6 +765,8 @@ var $=function(i){return document.getElementById(i)};
 function t(k){return T[lang][k]}
 /* A text is a sentence, or a list of separate points shown as bullets */
 function pts(v,c){return Array.isArray(v)?"<ul class='pts"+(c?" "+c:"")+"'>"+v.map(function(x){return "<li>"+x+"</li>"}).join("")+"</ul>":"<p"+(c?" class='"+c+"'":"")+">"+v+"</p>"}
+/* When a regime pays off: same line in the results and at the top of its guide */
+function whenBox(id){var w=T[lang].when[id];if(!w)return "";w=[].concat(w);return "<div class='when'><p><b>"+w[0]+"</b></p>"+(w[1]?pts(w.slice(1)):"")+"</div>"}
 function rich(k){return pts(t(k),"mut")}
 function box(k){return "<div class='tag bx'>"+pts(t(k))+"</div>"}
 function col(){return lang==="fr"?"\u00a0: ":": "}
@@ -892,7 +894,7 @@ function results(){
   var tag=function(x,c){return "<span class='tag"+(c?" "+c:"")+"'>"+x+"</span>"},note=function(x){return "<p class='tag' style='display:block'>"+x+"</p>"};
   function card(o){
     var short=(o===top?tag(t(pre(o)?"cashTop":beaten(o)?"netIn":"best"),"ok"):o===net?tag(t(beaten(o)?"netIn":"bestNet"),"ok"):"")+(o.over?tag(t("over2")):"")+(pre(o)?tag(t("portNo")):"")+(o.el==="check"?tag(t("checkS")):""),b="",sv=saveText(o,o.x,r.exMa,cash);
-    var pc=T[lang].pc[o.port&&!cash?"port2":o.id];if(!o.port||a[0]!=="no"){var wh=[].concat(T[lang].when[o.id]);b+="<div class='when'><p><b>"+wh[0]+"</b></p>"+(wh[1]?pts(wh.slice(1)):"")+"</div>";}b+="<ul class='pc'><li>"+pc[0]+"</li><li class='no'>"+pc[1]+"</li></ul>";
+    var pc=T[lang].pc[o.port&&!cash?"port2":o.id];if(!o.port||a[0]!=="no")b+=whenBox(o.id);b+="<ul class='pc'><li>"+pc[0]+"</li><li class='no'>"+pc[1]+"</li></ul>";
     if(o.el==="check")b+=note(t("check"));
     if(o.over)b+=note(t("over").replace("{s}",money(o.id==="ae"?RULES.aeCap:RULES.cpuCap)).replace("{c}",money(o.id==="ae"?RULES.aeCapTrade:RULES.cpuCapTrade)));
     if(o.x.loss)b+=note(t("loss"));
