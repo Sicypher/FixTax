@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="n2 x1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -111,6 +111,101 @@ h1{background:var(--sl);color:var(--st);border-inline-start:10px solid var(--tip
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .fi details.card[open]>summary .nm{color:#fced35}}
 :root[data-theme=dark] .fi{--ink:#dfe6f3;--num:#eef2fa;--plate:#b9cdea;color:var(--ink)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .fi{--ink:#dfe6f3;--num:#eef2fa;--plate:#b9cdea;color:var(--ink)}}
+</style>
+<style id="tiles">
+:root{--y:#fced35}
+:root #costs>summary{list-style:none;display:flex;gap:0 12px;justify-content:space-between;align-items:baseline;color:var(--ink);cursor:pointer;padding:6px 0}
+:root #costs>summary::-webkit-details-marker{display:none}
+:root #costsum{display:none}
+.cnm{display:none}
+:root .cnm{display:block;flex:1 1 0;min-width:0;font:400 1.2rem/1.3 Nm,Hd,system-ui,sans-serif;letter-spacing:.015em}
+:root .cnm::before{content:"+";font:700 1.05rem/1 system-ui,sans-serif;margin-inline-end:8px;color:var(--hot)}
+:root #costs[open] .cnm::before{content:"–";color:inherit}
+:root #costs{--ink:#dfe6f3;color:var(--ink)}
+:root #costs[open]>summary{background:#1a4a9f;margin:-14px -14px 14px;padding:14px;border-inline-start:6px solid var(--y)}
+:root #costs[open] .cnm{color:var(--y)}
+:root .grp>summary,:root .grp>summary span{color:var(--ink)}
+:root .grp>summary span,:root .grp>summary b{font:400 1.08rem/1.35 Nm,Hd,system-ui,sans-serif;letter-spacing:.015em}
+:root .grp>summary b{color:#eef2fa}
+:root .grp[open]>summary span{color:var(--y)}
+:root #costs .pts{list-style:none;padding:0}
+:root #costs .pts li{margin:0;padding:8px 0;border-top:1px solid var(--line)}
+:root #costs .pts li:first-child{border-top:0}
+:root .cnm{font-size:1.14rem}
+:root #costs[open] .cnm{color:#fff}
+.cnm b{font:inherit;white-space:nowrap}
+:root .cnm b,:root #costs[open] .cnm b{color:var(--y)}
+:root .grp>summary b.z{color:#9fb0d3}
+:root .grp[open]>summary span{color:var(--ink)}
+.n2 #costs .mut,.n2 #costs .pts li{color:#a9bbdc}
+.n2 #costs label{color:#c3d2ea}
+.gw{display:block}
+.n2 .gw{display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-auto-flow:dense;margin:10px 0}
+.n2 .gw .grp{border:0!important;background:#12265c;margin:0!important;padding:0!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.n2 .gw .grp.has{background:#1d448f}
+.n2 .gw .grp>summary{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;min-height:84px;height:100%;box-sizing:border-box;padding:10px 12px;position:relative}
+.n2 .gw .grp>summary::before{position:absolute;inset-inline-end:10px;bottom:10px;margin:0;color:#84dff0;font:700 1.15rem/1 system-ui,sans-serif}
+.n2 .gw .grp>summary span{color:#b5d6f5!important;font:500 .92rem/1.3 Inter,system-ui,sans-serif;letter-spacing:0}
+.n2 .gw .grp.has>summary span{color:#dcebfb!important}
+.n2 .gw .grp>summary b{font-size:1.2rem;margin:0}
+.n2 .gw .grp>summary b.z{color:#8ea6d6}
+.n2 .gw .grp[open]{grid-column:1/-1;background:#0f1f4e;border-inline-start:4px solid #fced35!important;padding:0 12px 12px!important;clip-path:none}
+.n2 .gw .grp[open]>summary{min-height:0;height:auto;flex-direction:row;align-items:baseline;padding:12px 26px 8px 0;}
+[dir=rtl].n2 .gw .grp[open]>summary{padding:12px 0 8px 26px}
+.n2 .gw .grp[open]>summary::before{bottom:auto;top:12px;inset-inline-end:0}
+.n2 .gw .grp[open]>summary span{color:#dcebfb!important;font-size:1rem}
+.cnm s{text-decoration:none}
+.cnm i{font-style:normal}
+.n2 .grp>summary span{font:400 1.08rem/1.35 Nm,Hd,system-ui,sans-serif!important;letter-spacing:.015em!important}
+.n2 .gw .grp:not([open])>summary span{font-size:1.02rem!important;line-height:1.25!important}
+.n2 .gw:not(:has(.grp[open])) .grp:last-child:nth-child(odd){grid-column:1/-1}
+.n2 .gw:not(:has(.grp[open])) .grp:last-child:nth-child(odd)>summary{min-height:0}
+:root.day{--dy:#f7c92e;--dsoft:#f6dd86;--dpale:#ece0bd;--dk:#17161a;--dn:#5f5642}
+:root.day #costs{--ink:#17161a!important;color:#17161a}
+:root.day #costs[open]>summary{background:var(--dy);border-inline-start:0;padding-inline-start:14px}
+:root.day .cnm,:root.day #costs[open] .cnm{color:var(--dk)!important}
+:root.day #costs .cnm b{color:var(--dy)!important;background:var(--dk);padding:2px 7px 3px;margin:0 1px}
+:root.day .grp>summary b{color:var(--dk)!important}
+:root.day .grp>summary b.z{color:#625941!important}
+:root.day #costs .mut,:root.day #costs .pts li{color:var(--dn)!important}
+:root.day #costs label{color:#2c281f!important}
+:root.day .grp>summary::before{color:#7a5500!important}
+:root.day .grp[open]{border-inline-start-color:var(--dy)!important}
+:root.day.n2 .gw .grp{background:var(--dpale)}
+:root.day.n2 .gw .grp.has{background:var(--dsoft)}
+:root.day.n2 .gw .grp>summary span{color:#4d4432!important}
+:root.day.n2 .gw .grp.has>summary span,:root.day.n2 .gw .grp[open]>summary span{color:var(--dk)!important}
+:root.day.n2 .gw .grp[open]{background:#f1e6c8}
+@media(max-width:375px){:root #costs .cnm{font-size:1.03rem}}
+.x1{--pl:#b9cdea;--pt:#08123a;--pe:#ff3347;--soft:#1d448f;--hd2:#1a4a9f;--one:#fced35}
+.x1.day{--pl:#17161a;--pt:#f6efdb;--pe:#f7c92e;--soft:#f6dd86;--hd2:#f7c92e}
+.x1 :is(#app:not(.fi),#best) h2{background:var(--pl);color:var(--pt);border-inline-start:8px solid var(--pe);margin:30px 0 12px -16px;padding:7px 34px 8px 12px;width:fit-content;max-width:100%;box-sizing:border-box;clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,0 100%)}
+[dir=rtl].x1 :is(#app:not(.fi),#best) h2{margin:30px -16px 12px 0;padding:5px 12px 7px 34px;clip-path:polygon(0 0,100% 0,100% 100%,18px 100%)}
+.x1 #best h2{margin-top:0;margin-inline-start:-18px}
+.x1 :is(#app:not(.fi),#best) h3{font:400 1.18rem/1.3 Nm,Hd,system-ui,sans-serif;letter-spacing:.015em}
+.x1 .row>span:first-child,.x1 .how b{font:400 1.12rem/1.3 Nm,Hd,system-ui,sans-serif;letter-spacing:.015em}
+.x1 .row>span:first-child::before{font-family:system-ui,sans-serif}
+.x1 .how b{white-space:nowrap}
+.x1:not(.day) #best .money{color:var(--one)}
+.x1.day #best .money{background:#17161a;color:#f7c92e;padding:0 12px 3px;display:inline-block;margin-bottom:6px}
+.x1 #best details>summary{list-style:none;color:var(--ink);font:400 1.08rem/1.35 Nm,Hd,system-ui,sans-serif;letter-spacing:.015em;padding:11px 0}
+.x1 #best details>summary::-webkit-details-marker{display:none}
+.x1 #best details{border-bottom:1px solid var(--line)}
+.x1 #best details+button,.x1 #best details~form,.x1 #best details~div{margin-top:16px}
+.x1 #best details>summary::before{content:"+";font:700 1.05rem/1 system-ui,sans-serif;margin-inline-end:10px;color:var(--hot)}
+.x1 #best details[open]>summary::before{content:"–"}
+.x1 input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;margin:0;border:2px solid var(--edge);border-radius:0;background:transparent;display:inline-grid;place-content:center}
+.x1 input[type=checkbox]:checked{clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);background:var(--acc);border-color:var(--acc)}
+.x1 input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid var(--at);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.x1 label:has(>input[type=checkbox]),.x1 label:has(>input[type=checkbox]) span{font:400 1.12rem/1.3 Nm,Hd,system-ui,sans-serif;letter-spacing:.015em}
+.x1 #app:not(.fi) .card:not(#costs)>ul,.x1 #app:not(.fi)>ul{list-style:none;padding:0}
+.x1 #app:not(.fi) .card:not(#costs)>ul>li{margin:0;padding:8px 0;border-top:1px solid var(--line)}
+.x1 #app:not(.fi) .card:not(#costs)>ul>li:first-child{border-top:0}
+.x1 .card:has(>label>input[type=checkbox]:checked){background:var(--soft)}
+.x1 .card:has(>label>input[type=checkbox]:checked) .mut{color:var(--ink)}
+.x1 #best h2:first-child{margin-top:0!important}
+.x1 #app:not(.fi) ul:not(#costs ul):not(.rk ul){list-style:none;padding:0}
+.x1 #app:not(.fi) ul:not(#costs ul):not(.rk ul)>li{margin:0;padding:7px 0}
 </style>
 </head>
 <body>
@@ -331,7 +426,7 @@ amount:"Montant par mois",months:"Nombre de mois payés dans l'année",cur:"Devi
 fxnote:"Le taux proposé, {p} DH, est la moyenne des prévisions de deux banques marocaines pour le début de 2027. Vous pouvez le changer.",
 a_rent:"Loyers reçus dans l'année (DH)",tenant:"Qui est le locataire ?",tenantP:"Un particulier",tenantC:"Une société ou un professionnel",a_div:"Dividendes reçus dans l'année, avant impôt (DH)",a_int:"Intérêts reçus dans l'année, avant impôt (DH)",a_shares:"Votre gain de l'année sur les actions vendues (DH)",a_sales:"Prix total de vente de ces actions (DH)",
 n_work:"Si vous avez plusieurs clients, ajoutez un revenu pour chacun.",n_rent:"Ce calcul concerne un logement ou un local loué vide. Une location meublée est imposée autrement.",n_div:"Ce calcul concerne les dividendes d'une société marocaine.",n_int:"Ce calcul concerne un placement au Maroc. N'indiquez pas les intérêts d'un compte d'épargne exonéré d'impôt.",n_shares:"Ce calcul concerne les actions cotées à la Bourse de Casablanca.",
-costSum:"Mes dépenses et mes réglages (dépenses : {c} par an)",
+costSum:"Mes dépenses : {c} par an",
 exNote:"Ces dépenses réduisent votre impôt uniquement en RNR et en SARL AU.",
 exWarn:["Les amendes et les achats sans facture en règle ne réduisent jamais votre impôt.","Si vous payez un fournisseur en espèces, vous ne pouvez déduire que 5 000 DH par jour et 50 000 DH par mois.","Pour déduire la totalité, payez par virement, carte, chèque barré ou dépôt bancaire."],
 g_run:"Dépenses courantes",g_buy:"Achats",g_staff:"Salariés",g_equip:"Équipement",g_car:"Véhicule",g_loan:"Emprunt et leasing",g_start:"Comptable et création",g_pay:"Comment vos clients vous paient",g_sarl:"Votre salaire dans la SARL AU",g_port:"Portage",
@@ -405,7 +500,7 @@ amount:"Amount per month",months:"Number of months you are paid this year",cur:"
 fxnote:"The suggested rate, DH {p}, is the average of two Moroccan banks' forecasts for early 2027. You can change it.",
 a_rent:"Rent you receive in the year (DH)",tenant:"Who is the tenant?",tenantP:"A private individual",tenantC:"A company or a professional",a_div:"Dividends received in the year, before tax (DH)",a_int:"Interest received in the year, before tax (DH)",a_shares:"Your profit for the year on the shares you sold (DH)",a_sales:"Total price you sold those shares for (DH)",
 n_work:"If you have several clients, add one income for each.",n_rent:"This covers a home or premises rented out unfurnished. Furnished rentals are taxed differently.",n_div:"This covers dividends from a Moroccan company.",n_int:"This covers investments in Morocco. Leave out interest from a tax-free savings account.",n_shares:"This covers shares listed on the Casablanca Stock Exchange.",
-costSum:"My expenses and settings (expenses: {c} a year)",
+costSum:"My expenses: {c} a year",
 exNote:"These expenses lower your tax only under RNR and SARL AU.",
 exWarn:["Fines and purchases without a proper invoice never lower your tax.","If you pay a supplier in cash, you can only deduct DH 5,000 a day and DH 50,000 a month.","To deduct the full amount, pay by bank transfer, card, crossed cheque or bank deposit."],
 g_run:"Everyday business expenses",g_buy:"Purchases",g_staff:"Employees",g_equip:"Equipment",g_car:"Vehicle",g_loan:"Loans and leasing",g_start:"Accountant and company set-up",g_pay:"How your clients pay you",g_sarl:"Your salary from the SARL AU",g_port:"Intermediary (portage)",
@@ -479,7 +574,7 @@ amount:"المبلغ الشهري",months:"عدد الأشهر التي يدفع
 fxnote:"السعر المقترح هو {p} درهم، وهو متوسط توقعات بنكين مغربيين لبداية 2027. ويمكنك تغييره.",
 a_rent:"مبالغ الكراء التي تتلقاها خلال السنة (بالدرهم)",tenant:"من هو المكتري؟",tenantP:"شخص عادي",tenantC:"شركة أو مهني",a_div:"أرباح الأسهم خلال السنة قبل الضريبة (بالدرهم)",a_int:"الفوائد خلال السنة قبل الضريبة (بالدرهم)",a_shares:"ربحك من الأسهم التي بعتها خلال السنة (بالدرهم)",a_sales:"الثمن الإجمالي لبيع هذه الأسهم (بالدرهم)",
 n_work:"إذا كان لديك عدة زبناء، فأضف دخلاً منفصلاً عن كل زبون.",n_rent:"هذا الخيار يخص كراء سكن أو محل غير مفروش. أما الكراء المفروش، فله ضريبة مختلفة.",n_div:"هذا الخيار يخص أرباح أسهم شركة مغربية.",n_int:"هذا الخيار يخص الاستثمارات في المغرب. وإذا كان لديك حساب ادخار معفى من الضريبة، فلا تُدخل فوائده.",n_shares:"هذا الخيار يخص الأسهم المدرجة في بورصة الدار البيضاء.",
-costSum:"مصاريفي وإعداداتي (المصاريف: {c} في السنة)",
+costSum:"مصاريفي: {c} في السنة",
 exNote:"في نظام النتيجة الصافية الحقيقية (RNR) وفي الشركة ذات المسؤولية المحدودة بشريك وحيد (SARL AU): هذه المصاريف تُخفض الضريبة.",
 exWarn:["الغرامات والمشتريات بدون فاتورة قانونية لا تُخفض الضريبة أبداً.","إذا دفعت لمورد نقداً، فلا يمكنك أن تخصم أكثر من 5.000 درهم في اليوم و50.000 درهم في الشهر.","لتتمكن من خصم المبلغ كاملاً، ادفع بالتحويل البنكي أو البطاقة أو شيك مسطر أو إيداع بنكي."],
 g_run:"المصاريف الجارية",g_buy:"المشتريات",g_staff:"الأجراء",g_equip:"التجهيزات",g_car:"السيارة",g_loan:"القروض والليزينغ",g_start:"المحاسب وتأسيس الشركة",g_pay:"طريقة الأداء",g_sarl:"أجرك في الشركة (SARL AU)",g_port:"الشركة الوسيطة (Portage)",
@@ -994,6 +1089,25 @@ function deco(){var h=document.getElementById("guides");if(!h){var f=document.qu
 }
 new MutationObserver(deco).observe(document.body,{childList:true,subtree:true});
 deco();
+})();
+</script>
+<script id="tilesjs">
+(function(){
+/* Expenses section: header with one highlighted total, items as tiles. "day" follows the theme button or, without it, the device. */
+var R=document.documentElement,mq=matchMedia("(prefers-color-scheme:dark)");
+function set(e,v){if(e.textContent!==v)e.textContent=v}
+function theme(){var t=R.dataset.theme,k=t?t==="dark":mq.matches;if(R.classList.contains("day")===k)R.classList.toggle("day",!k)}
+function deco(){
+  var c=document.getElementById("costsum"),C=document.getElementById("costs");if(!c||!C)return;
+  var s=c.parentElement,n=s.querySelector(".cnm");
+  if(!n){n=document.createElement("span");n.className="cnm";n.innerHTML="<s></s><b></b><i></i>";s.appendChild(n)}
+  var m=c.textContent.match(/^(.*?)(DH[\s\u00a0]*[\d,.]*\d|\d[\d.,\s\u00a0\u202f]*(?:DH|درهم))(.*)$/);
+  set(n.children[0],m?m[1]:c.textContent);set(n.children[1],m?m[2]:"");set(n.children[2],m?m[3]:"");
+  if(!C.querySelector(".gw")){var w=null;[].slice.call(C.children).forEach(function(e){if(e.classList.contains("grp")){if(!w){w=document.createElement("div");w.className="gw";C.insertBefore(w,e)}w.appendChild(e)}else w=null})}
+  C.querySelectorAll(".grp").forEach(function(g){var b=g.querySelector("summary b"),h=!!b&&/[1-9]/.test(b.textContent);if(g.classList.contains("has")!==h)g.classList.toggle("has",h);if(b&&b.classList.contains("z")===h)b.classList.toggle("z",!h)});
+}
+new MutationObserver(theme).observe(R,{attributes:true,attributeFilter:["data-theme"]});mq.addEventListener("change",theme);theme();
+new MutationObserver(deco).observe(document.body,{childList:true,subtree:true,characterData:true});deco();
 })();
 </script>
 </body>
