@@ -257,12 +257,13 @@ function depreciation(p,K,vatBack){
 }
 /* p.pension: optional pension of the self-employed (law 99-15, optional for now), counted only when the visitor ticks the box. Health insurance is always counted.
    RNR: contributions are deducted from the profit (CGI art. 35). The base depends on the profit left after deducting them: keep the lowest base that fits. */
-function rnrResult(profit,withPension,K){
-  var u=K.selfBase*(K.selfAmo+(withPension?K.selfPension:0)),top=[[2,50000],[3,100000],[4,150000],[5,200000],[6,Infinity]],n=6;
+function rnrResult(profit,withPension,K,insured){
+  var hi=insured?0:K.selfAmo,u=K.selfBase*(hi+(withPension?K.selfPension:0)),top=[[2,50000],[3,100000],[4,150000],[5,200000],[6,Infinity]],n=6;
   for(var i=0;i<top.length;i++)if(profit-top[i][0]*u<=top[i][1]){n=top[i][0];break;}
-  return {profit:Math.max(0,profit-n*u),amo:n*K.selfBase*K.selfAmo,pen:withPension?n*K.selfBase*K.selfPension:0};
+  return {profit:Math.max(0,profit-n*u),amo:n*K.selfBase*hi,pen:withPension?n*K.selfBase*K.selfPension:0};
 }
 /* Minimum tax (CGI art. 144), only when p.old: nothing is due in the first 3 years. Turnover before VAT. */
+/* p.insured: a job already gives mandatory health insurance, so the self-employed one is not due (law 98-15, art. 3). p.job: yearly taxable salary of that job. It is not part of the result, but it uses up the lower income tax brackets. */
 function minTax(rev,p,K,company){return !p.old?0:company?Math.max(K.minIs,rev*K.minRate):Math.max(K.minIr,rev*(p.minRate||K.minRate));}
 function bracket(t,v){v=Math.round(v*100)/100;for(var i=0;i<t.length;i++)if(v<=t[i][0])return t[i];}
 function scaleTax(b,K){var x=bracket(K.ir,b);return b*x[1]-x[2];}
@@ -286,7 +287,7 @@ function evalPlan(p,streams,own,status,ignoreForeign,K){
     var rate=status==="ae"?K.aeRate:K.cpuCoef*K.cpuRate,
         client=excess*K.clientRate,
         ir=(ownRev-excess)*rate*(1-K.electronicCut*p.electronic),
-        amo=bracket(K.amo,ir)[1],pen=p.pension?amo*K.pensionX:0;
+        amo0=bracket(K.amo,ir)[1],amo=p.insured?0:amo0,pen=p.pension?amo0*K.pensionX:0;
     L.client=client;L.ir=ir;L.amo=amo;L.pension=pen;other=client+ir+amo+pen;
   }else if(status==="sarl"){
     var g2=p.paid?p.salary*12:0;
@@ -294,15 +295,15 @@ function evalPlan(p,streams,own,status,ignoreForeign,K){
     ee2=g2*K.ee-Math.max(0,g2-K.cnssCap)*K.eeCnss;
     var fees=p.acct+p.setup,
         res=ownRev-(costs-ex.noDed)-p.acct-p.setup*K.depSetup-g2-er2-depreciation(p,K,true),is=Math.max(0,res)*K.is,mt=Math.max(0,minTax(ownRev,p,K,true)-is),dt=Math.max(0,res-is-mt)*K.div,
-        sa=p.paid?0:K.selfBase*K.selfAmo,sp=!p.paid&&p.pension?K.selfBase*K.selfPension:0,self=sa+sp;
+        sa=p.paid||p.insured?0:K.selfBase*K.selfAmo,sp=!p.paid&&p.pension?K.selfBase*K.selfPension:0,self=sa+sp;
     loss=res<0;salGross+=g2;salEe+=ee2;
     L.fees=fees;L.er=er2;L.ee=ee2;L.amo=sa;L.pension=sp;L.is=is;L.minTax=mt;L.divtax=dt;other=fees+er2+ee2+self+is+mt+dt;
   }else if(status==="rnr"){
-    var rr=rnrResult(ownRev-(costs-ex.noDed)-p.acct-depreciation(p,K,false),p.pension,K);
+    var rr=rnrResult(ownRev-(costs-ex.noDed)-p.acct-depreciation(p,K,false),p.pension,K,p.insured);
     rnrRes=rr.profit;
     L.fees=p.acct;L.amo=rr.amo;L.pension=rr.pen;other=p.acct+rr.amo+rr.pen;
   }
-  var base=(salGross>0?salaryBase(salGross,salEe,K):0)+rnrRes;
+  var job=p.job||0,base=job+(salGross>0?salaryBase(salGross,salEe,K):0)+rnrRes;
   var rents=[];
   passive.forEach(function(q){
     var x=q.x;total+=x.kind==="shares"?x.annual:x.annual;
@@ -321,8 +322,8 @@ function evalPlan(p,streams,own,status,ignoreForeign,K){
       else b+=rents[i].annual*(1-K.rentAbate);
     }
     if(!ok)continue;
-    var irg=scaleTax(b,K),mx=status==="rnr"?Math.max(0,minTax(ownRev,p,K,false)-(b>0?irg*rnrRes/b:0)):0,tot=irg+flatR+mx;
-    if(!best||tot<best.tot-0.005)best={tot:tot,irg:irg,flat:flatR,used:used,min:mx};
+    var irg=scaleTax(b,K),mx=status==="rnr"?Math.max(0,minTax(ownRev,p,K,false)-(b>0?irg*rnrRes/b:0)):0,mine=irg-scaleTax(job,K),tot=mine+flatR+mx;
+    if(!best||tot<best.tot-0.005)best={tot:tot,irg:mine,flat:flatR,used:used,min:mx};
   }
   L.commission=com;L.portEr=po.er;L.portEe=po.ee;L.scale=best.irg;if(best.min)L.minTax=best.min;L.rentFinal=best.flat;L.costs=costs;
   var spent=0;for(var k in L)spent+=L[k]||0;
@@ -358,10 +359,12 @@ function compute(p,R_){
   var ex=expenses(p,K),costs=ex.cash;
   function tier(t,v){v=Math.round(v*100)/100;for(var i=0;i<t.length;i++)if(v<=t[i][0])return t[i];}
   function irOf(b){var t=tier(K.ir,b);return b*t[1]-t[2];}
+  /* tax added on top of the salary from a job */
+  var job=p.job||0;function irAdd(b){return irOf(job+b)-irOf(job);}
   function flat(excess,rate){
     var tax=excess*K.clientRate,
         ir=(rev-excess)*rate*(1-K.electronicCut*p.electronic),
-        amo=tier(K.amo,ir)[1],pen=p.pension?amo*K.pensionX:0;
+        amo0=tier(K.amo,ir)[1],amo=p.insured?0:amo0,pen=p.pension?amo0*K.pensionX:0;
     return {net:rev-tax-ir-amo-pen-costs,lines:{client:tax,ir:ir,amo:amo,pension:pen,costs:costs}};
   }
   function sarl(paid){
@@ -372,17 +375,17 @@ function compute(p,R_){
         res=rev-(costs-ex.noDed)-p.acct-p.setup*K.depSetup-gross-er-depreciation(p,K,true),
         is=Math.max(0,res)*K.is,mt=Math.max(0,minTax(rev,p,K,true)-is),
         dt=Math.max(0,res-is-mt)*K.div,
-        ir=paid?irOf(gross-ee-Math.min(K.proMax,gross*K.proPct)):0,
-        sa=paid?0:K.selfBase*K.selfAmo,sp=!paid&&p.pension?K.selfBase*K.selfPension:0,self=sa+sp;
+        ir=paid?irAdd(gross-ee-Math.min(K.proMax,gross*K.proPct)):0,
+        sa=paid||p.insured?0:K.selfBase*K.selfAmo,sp=!paid&&p.pension?K.selfBase*K.selfPension:0,self=sa+sp;
     return {net:rev-costs-fees-er-ee-self-is-mt-dt-ir,loss:res<0,
       lines:{fees:fees,er:er,ee:ee,amo:sa,pension:sp,is:is,minTax:mt,divtax:dt,irsal:ir,costs:costs}};
   }
   function rnr(){
-    var rr=rnrResult(rev-(costs-ex.noDed)-p.acct-depreciation(p,K,false),p.pension,K),ir=irOf(rr.profit),mt=Math.max(0,minTax(rev,p,K,false)-ir);
+    var rr=rnrResult(rev-(costs-ex.noDed)-p.acct-depreciation(p,K,false),p.pension,K,p.insured),ir=irAdd(rr.profit),share=rr.profit>0?irOf(job+rr.profit)*rr.profit/(job+rr.profit):0,mt=Math.max(0,minTax(rev,p,K,false)-share);
     return {net:rev-costs-p.acct-rr.amo-rr.pen-ir-mt,lines:{fees:p.acct,amo:rr.amo,pension:rr.pen,irnet:ir,minTax:mt,costs:costs}};
   }
   function port(com){
-    var po=portage(rev-com,p.portKind,K),tax=po.salaried?scaleTax(salaryBase(po.gross,po.ee,K),K):0;
+    var po=portage(rev-com,p.portKind,K),tax=po.salaried?irAdd(salaryBase(po.gross,po.ee,K)):0;
     return {net:rev-com-costs-po.er-po.ee-tax,lines:{commission:com,portEr:po.er,portEe:po.ee,irsal:tax,costs:costs}};
   }
   return {rev:rev,costs:costs,exAll:exAll,exMa:exMa,anyMa:anyMa,
@@ -759,7 +762,7 @@ function guides(){
       (q.src.length?"<details class='gs'><summary>"+G.src+"</summary>"+q.src.map(function(s){return "<a href='"+s[1]+"' target='_blank' rel='noopener noreferrer'>"+s[0]+"</a>"}).join("<br>")+"</details>":"")+"</details>"}).join("");
 }
 /* state lives only in this variable: no cookies, no storage, no network */
-var lang="en",S={act:"other",old:false,minRate:"",electronic:100,internet:400,elec:200,soft:200,bank:50,car:0,insRate:5,vignette:700,carType:"passenger",rentPaid:"",insur:"",repair:"",ads:"",travel:"",otherExp:"",goods:"",staff:"",fitout:"",fuel:"",interest:"",lease:"",leasePrice:"",openG:{},furn:5000,it:15000,acct:7000,setup:5000,paid:true,salary:3422.72,portHi:12,portMa:25,portKind:"none",pension:false,tab:"main",show:false,showG:false,gNet:"10000",gF:"1",gM:"0",streams:[{kind:"work",amount:"12000",months:12,cur:"MAD",rate:"",ma:false}]};
+var lang="en",S={act:"other",old:false,minRate:"",electronic:100,internet:400,elec:200,soft:200,bank:50,car:0,insRate:5,vignette:700,carType:"passenger",rentPaid:"",insur:"",repair:"",ads:"",travel:"",otherExp:"",goods:"",staff:"",fitout:"",fuel:"",interest:"",lease:"",leasePrice:"",openG:{},furn:5000,it:15000,acct:7000,setup:5000,paid:true,salary:3422.72,portHi:12,portMa:25,portKind:"none",pension:false,insured:false,job:"",tab:"main",show:false,showG:false,gNet:"10000",gF:"1",gM:"0",streams:[{kind:"work",amount:"12000",months:12,cur:"MAD",rate:"",ma:false}]};
 var $=function(i){return document.getElementById(i)};
 function t(k){return T[lang][k]}
 /* A text is a sentence, or a list of separate points shown as bullets */
@@ -768,6 +771,10 @@ function pts(v,c){return Array.isArray(v)?"<ul class='pts"+(c?" "+c:"")+"'>"+v.m
 Object.assign(T.en,{"card": {"cpu": "Usually best from DH 200,000 to DH 500,000 / year, <b>BUT</b> eligible activities are limited.", "rnr": "Worth considering if you can't use AE / CPU, and your profit is &lt; DH 300,000 / year.", "port": "You get paid in cash, <b>BUT</b> this income does not show on your bank account, and it usually leaves you less than AE, when you stay within the AE limit."}, "dscShort": "This tool only provides simulations. It does not give legal or tax advice, and does not promote any tax regime.", "dscT": "Full disclaimer", "dsc": [["Indicative nature.", "The results are provided for information purposes only. They are calculated from the data entered by the user and from the site publisher's interpretation of the provisions applicable in 2027. They may contain errors or omissions, and may not reflect later changes in the law. They do not take every individual situation into account."], ["No advice.", "No content on this site constitutes legal, tax, accounting or financial advice. It does not replace the laws and regulations in force, official documents or consultation with a qualified professional."], ["Independence and neutrality.", "This site is independent of the tax authorities. The word “best” refers only to the regime that leaves the highest amount in the simulation. It constitutes neither a recommendation nor an inducement to choose a particular tax regime."], ["User's responsibility.", "Users must check their own situation before making any decision. They remain responsible for their choices, their tax returns and the payment of any amounts due."], ["No guarantee.", "The information is provided in good faith, with no guarantee of accuracy, completeness or results. To the extent permitted by law, the site publisher accepts no liability for any direct or indirect damage arising from the use of the site or from a decision based on its results. This clause does not exclude liability for gross negligence or fraud."]]});
 Object.assign(T.fr,{"card": {"cpu": "Souvent plus avantageux de 200 000 à 500 000 DH / an, <b>MAIS</b> les activités éligibles sont limitées.", "rnr": "À envisager si vous n'avez pas accès à l'AE / CPU, et votre bénéfice est &lt; 300 000 DH / an.", "port": "Vous êtes payé en espèces, <b>MAIS</b> ce revenu n'apparaît pas sur votre compte bancaire, et il vous reste souvent moins qu'avec l'AE, tant que vous respectez son plafond."}, "dscShort": "Ce site propose uniquement des simulations. Il ne fournit aucun conseil juridique ou fiscal et ne fait la promotion d'aucun régime fiscal.", "dscT": "Avertissement complet", "dsc": [["Caractère indicatif.", "Les résultats sont fournis à titre purement indicatif. Ils sont calculés à partir des données saisies par l'utilisateur et de l'interprétation, par l'éditeur du site, des dispositions applicables en 2027. Ils peuvent comporter des erreurs ou des omissions et peuvent ne pas refléter les modifications ultérieures de la loi. Ils ne tiennent pas compte de toutes les situations particulières."], ["Absence de conseil.", "Aucun contenu de ce site ne constitue un conseil juridique, fiscal, comptable ou financier. Il ne saurait se substituer aux textes législatifs et réglementaires en vigueur, aux documents officiels ou à la consultation d'un professionnel qualifié."], ["Indépendance et neutralité.", "Ce site est indépendant de l'administration fiscale. Le terme « meilleur » désigne uniquement le régime qui laisse le montant le plus élevé dans la simulation. Il ne constitue ni une recommandation ni une incitation à choisir un régime fiscal particulier."], ["Responsabilité de l'utilisateur.", "Il appartient à l'utilisateur de vérifier sa situation avant toute décision. Il demeure responsable de ses choix, de ses déclarations et du paiement des sommes dues."], ["Absence de garantie.", "Les informations sont fournies de bonne foi, sans garantie d'exactitude, d'exhaustivité ou de résultat. Dans les limites permises par la loi, l'éditeur du site décline toute responsabilité en cas de dommage direct ou indirect résultant de l'utilisation du site ou d'une décision fondée sur ses résultats. La présente clause n'exclut pas la responsabilité en cas de faute lourde ou de dol."]]});
 Object.assign(T.ar,{"card": {"cpu": "غالباً الأفضل من 200.000 إلى 500.000 درهم في السنة، <b>لكن</b> الأنشطة المسموح بها محدودة.", "rnr": "أنسب إذا كان نشاطك غير مقبول ضمن نظام المقاول الذاتي ولا CPU، وربحك يقل عن 300.000 درهم في السنة.", "port": "تتلقى المال نقداً، <b>لكن</b> دخلك لا يظهر في حسابك البنكي، وغالباً ما يتبقى لك أقل مما يتبقى مع المقاول الذاتي (AE) طالما لم تتجاوز سقفه."}, "dscShort": "يقدم هذا الموقع تقديرات فقط. لا يعطي استشارة قانونية أو ضريبية، ولا يروج لأي نظام ضريبي.", "dscT": "إخلاء المسؤولية الكامل", "dsc": [["الطابع الإرشادي.", "تُقدَّم النتائج على سبيل الإرشاد فقط. وتُحتسب بناءً على المعطيات التي يدخلها المستخدم وعلى تفسير ناشر الموقع للمقتضيات المطبقة سنة 2027. وقد تتضمن أخطاء أو سهواً، وقد لا تعكس التعديلات اللاحقة للقانون، ولا تراعي جميع الحالات الخاصة."], ["انتفاء صفة الاستشارة.", "لا يشكل أي محتوى في هذا الموقع استشارة قانونية أو ضريبية أو محاسبية أو مالية. ولا يقوم مقام النصوص التشريعية والتنظيمية الجاري بها العمل أو الوثائق الرسمية أو استشارة مهني مؤهل."], ["الاستقلالية والحياد.", "هذا الموقع مستقل عن إدارة الضرائب. ويُقصد بكلمة «الأفضل» فقط النظام الذي يترك أعلى مبلغ في المحاكاة. ولا يشكل ذلك توصية ولا تشجيعاً على اختيار نظام ضريبي معين."], ["مسؤولية المستخدم.", "يتعين على المستخدم التحقق من وضعيته قبل اتخاذ أي قرار. ويظل مسؤولاً عن اختياراته وتصريحاته وعن دفع ما عليه من ضرائب واشتراكات."], ["انعدام الضمان.", "تُقدَّم المعلومات بحسن نية، دون أي ضمان لدقتها أو شموليتها أو نتائجها. وفي الحدود التي يسمح بها القانون، لا يتحمل ناشر الموقع أي مسؤولية عن أي ضرر مباشر أو غير مباشر ناتج عن استعمال الموقع أو عن قرار مبني على نتائجه. ولا يستبعد هذا الشرط المسؤولية في حالة الخطأ الجسيم أو التدليس."]]});
+/* Health insurance through a job */
+Object.assign(T.en,{"jobBox": "I have a job that already gives me mandatory health insurance:", "jobNote": "→ The calculation will leave out the health insurance (AMO) of the self-employed. In practice, you may have to pay it first, then ask CNSS for a refund.", "job": "Yearly taxable salary from this job", "jobWhy": ["The salary raises the income tax (IR) on your profit under RNR, and on the salary your own company pays you.", "If you leave it empty, the RNR result will be too high.", "This salary is not added to your results."]});
+Object.assign(T.fr,{"jobBox": "J'occupe un emploi qui m'assure déjà une couverture santé obligatoire :", "jobNote": "→ Le calcul ne prendra pas en compte l'AMO du travail freelance. En pratique, il est possible que vous devriez régler cette cotisation vous-même, puis en demander le remboursement auprès de la CNSS.", "job": "Salaire annuel imposable issu de cet emploi", "jobWhy": ["Ce salaire a une incidence sur l'impôt sur le revenu (IR) dû au titre de votre bénéfice (sous le régime RNR) et sur le salaire que votre propre société vous verse.", "Si vous laissez cette case vide, le résultat calculé selon le régime du RNR sera surestimé.", "Ce salaire n'est pas ajouté à vos résultats."]});
+Object.assign(T.ar,{"jobBox": "أشغل وظيفة توفر لي التغطية الصحية الإجبارية:", "jobNote": "← لن يعتبر الحساب التأمين الإجباري عن المرض (AMO) الخاص بالعمل الحر. عملياً، قد يتوجب عليك سداد هذه المساهمة بنفسك، ثم طلب استردادها من الصندوق الوطني للضمان الاجتماعي (CNSS) لاحقا.", "job": "الراتب السنوي الخاضع للضريبة من هذه الوظيفة", "jobWhy": ["يؤثر هذا الراتب على الضريبة على الدخل (IR) المستحقة عن أرباحك (في إطار نظام النتيجة الصافية الحقيقية - RNR) وعلى الراتب الذي تدفعه لك شركتك.", "إذا تركت هذا المجال فارغاً، ستكون النتيجة المحسوبة وفقاً لنظام RNR مبالغاً فيها.", "لا يُضاف هذا الراتب إلى نتائجك (أرباحك)."]});
 /* Contributions in months without income: texts and direct links */
 T.en.allYear="In every tax regime, the simulator accounts for mandatory social contributions for the whole year, even for months without income.";
 GUIDE.en.items.ae.t.splice(5,0,["Contributions in months without income", "You still have to pay your mandatory contributions: at least DH 300 a quarter. See the [official questions and answers](aefaq) (in French). If you leave the status, you still owe any unpaid contributions ([law 114-13](l114), article 9, in French)."]);
@@ -820,7 +827,7 @@ function money(n){var x=Math.round(n).toLocaleString(LOC[lang]);return lang==="e
 function bare(n){return Math.round(n).toLocaleString(LOC[lang])}
 function params(){
   return {clients:S.streams.map(function(c,i){return {annual:num(c.amount)*num(c.months,12)*(c.cur!=="MAD"?num(c.rate,1000,true):1),ma:c.ma,n:i+1,kind:c.kind}}).filter(function(c){return c.kind==="work"}),
-  electronic:num(S.electronic,100,true)/100,internet:num(S.internet),elec:num(S.elec),soft:num(S.soft),bank:num(S.bank),car:num(S.car),insRate:num(S.insRate,100,true)/100,vignette:num(S.vignette),carType:S.carType,rentPaid:num(S.rentPaid),insur:num(S.insur),repair:num(S.repair),ads:num(S.ads),travel:num(S.travel),otherExp:num(S.otherExp),goods:num(S.goods),staff:num(S.staff),fitout:num(S.fitout),fuel:num(S.fuel),interest:num(S.interest),lease:num(S.lease),leasePrice:num(S.leasePrice),furn:num(S.furn),it:num(S.it),acct:num(S.acct),setup:num(S.setup),salary:Math.max(RULES.minWage,num(S.salary)),portHi:num(S.portHi,100,true)/100,portMa:num(S.portMa,100,true)/100,portKind:S.portKind,paid:S.paid,pension:S.pension,old:S.old,minRate:minRateNow()};
+  electronic:num(S.electronic,100,true)/100,internet:num(S.internet),elec:num(S.elec),soft:num(S.soft),bank:num(S.bank),car:num(S.car),insRate:num(S.insRate,100,true)/100,vignette:num(S.vignette),carType:S.carType,rentPaid:num(S.rentPaid),insur:num(S.insur),repair:num(S.repair),ads:num(S.ads),travel:num(S.travel),otherExp:num(S.otherExp),goods:num(S.goods),staff:num(S.staff),fitout:num(S.fitout),fuel:num(S.fuel),interest:num(S.interest),lease:num(S.lease),leasePrice:num(S.leasePrice),furn:num(S.furn),it:num(S.it),acct:num(S.acct),setup:num(S.setup),salary:Math.max(RULES.minWage,num(S.salary)),portHi:num(S.portHi,100,true)/100,portMa:num(S.portMa,100,true)/100,portKind:S.portKind,paid:S.paid,pension:S.pension,insured:S.insured,job:S.insured?num(S.job):0,old:S.old,minRate:minRateNow()};
 }
 function minRateAuto(){return ["mgmt","expert","study","regulated"].indexOf(S.act)>=0?RULES.minHi:RULES.minRate}
 function minRateNow(){return S.minRate===""?minRateAuto():num(S.minRate)}
@@ -862,15 +869,16 @@ function keep(){if($("costs"))S.openC=$("costs").open;document.querySelectorAll(
 var ICO="<svg viewBox='0 0 24 24' width='18' height='18' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>",SUN=ICO+"<circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/></svg>",MOON=ICO+"<path d='M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z'/></svg>";
 function isDark(){var x=document.documentElement.dataset.theme;return x?x==="dark":matchMedia("(prefers-color-scheme:dark)").matches}
 function penBox(){return "<div class='card'><label class='tick'><input type='checkbox' data-k='pension'"+(S.pension?" checked":"")+"><span>"+t("penBox")+"</span></label><p class='mut'>"+t("penNote")+"</p></div>"}
+function jobBox(){return "<div class='card'><label class='tick'><input type='checkbox' data-k='insured'"+(S.insured?" checked":"")+"><span>"+t("jobBox")+"</span></label><p class='mut'>"+t("jobNote")+"</p>"+(S.insured?field("job",t("job"))+pts(t("jobWhy"),"mut"):"")+"</div>"}
 function form(){
   var h="<div class='top'><small>2027</small><span><button id='theme' aria-label='"+t(isDark()?"themeLight":"themeDark")+"' title='"+t(isDark()?"themeLight":"themeDark")+"'>"+(isDark()?SUN:MOON)+"</button> "+langButtons()+"</span></div><h1 class='nm'>"+(lang==="ar"?[T.ar.name,T.en.name]:[T.en.name,T.ar.name]).map(function(x,i){return "<bdi lang='"+(x===T.ar.name?"ar":"en")+"'>"+x+"</bdi>"}).join("<i aria-hidden='true'>|</i>")+"</h1><p class='desc'><b>"+t("title")+"</b></p><p>"+t("sub")+"</p><p class='mut'>🔒 "+t("priv")+"</p>";
   h+="<nav>"+["main","goal","info"].map(function(k){return "<button data-tab='"+k+"'"+(S.tab===k?" class='on' aria-current='page'":"")+">"+t("tab_"+k)+"</button>"}).join("")+"</nav>";
   if(S.tab==="main"){
-    h+=activity()+planner()+settings()+penBox()+oldBox()+"<div class='actions'><button id='cmp' class='go'>"+t("tab_compare")+"</button><button id='go' class='go'>"+t("go")+"</button></div>";
+    h+=activity()+planner()+settings()+jobBox()+penBox()+oldBox()+"<div class='actions'><button id='cmp' class='go'>"+t("tab_compare")+"</button><button id='go' class='go'>"+t("go")+"</button></div>";
     if(S.show)h+="<h2 id='res'>"+t("res")+"</h2><div id='out' aria-live='polite'></div>";
   }else if(S.tab==="goal"){
     h+="<h2>"+t("gTitle")+"</h2><p class='mut'>"+t("gIntro")+"</p><div class='card'>"+field("gNet",t("gNet"))+"<div class='grid'>"+["gF","gM"].map(function(k){return "<label>"+t(k==="gF"?"gAbroad":"gHome")+"<select data-k='"+k+"'>"+[0,1,2,3,4,5,6,7,8,9,10].map(function(v){return opt(v,S[k],v)}).join("")+"</select></label>"}).join("")+"</div></div>"+
-      activity()+settings()+penBox()+oldBox()+"<div class='actions one'><button id='gcalc' class='go'>"+t("gGo")+"</button></div>";
+      activity()+settings()+jobBox()+penBox()+oldBox()+"<div class='actions one'><button id='gcalc' class='go'>"+t("gGo")+"</button></div>";
     if(S.showG)h+="<h2 id='gres'>"+t("gRes")+"</h2><div id='gout' aria-live='polite'></div>";
   }else{
   var li={fr:0,en:1,ar:3}[lang];
@@ -977,8 +985,8 @@ function goalResults(){
 }
 function change(e){
   var d=e.target.dataset,v=e.target.value;
-  if(d.k){S[d.k]=d.k==="paid"?v==="1":d.k==="pension"||d.k==="old"?e.target.checked:v;
-    if(d.k==="old"){keep();form();document.querySelector("[data-k='old']").focus({preventScroll:true});return;}
+  if(d.k){S[d.k]=d.k==="paid"?v==="1":d.k==="pension"||d.k==="old"||d.k==="insured"?e.target.checked:v;
+    if(d.k==="old"||d.k==="insured"){keep();form();document.querySelector("[data-k='"+d.k+"']").focus({preventScroll:true});return;}
     if(d.k==="act"){S.minRate="";var mr=document.querySelector("[data-k='minRate']");if(mr)mr.value=minRateAuto();}}
   else if(d.s!==undefined){var q=S.streams[+d.s],f=d.f;
     if(f==="kind"){if(q.kind!==v){S.streams[+d.s]=newStream(v);keep();form();}return;}
@@ -1047,7 +1055,7 @@ function penText(r,p,works){
 function pct(v){return (v*100).toLocaleString(LOC[lang],{maximumFractionDigits:1})+(lang==="fr"?"\u00a0%":"%")}
 function planWarnings(settingsOnly){
   var w=[];
-  ["electronic"].concat.apply(["electronic"],GROUPS.map(function(g){return g[1].filter(function(k){return k!=="carType"})})).concat(["salary","portHi","portMa"]).forEach(function(k){if(parse(S[k],DEC[k])===null)w.push(t("unread").replace("{f}",flabel(k)).replace("{v}",esc(S[k])))});
+  ["electronic"].concat.apply(["electronic"],GROUPS.map(function(g){return g[1].filter(function(k){return k!=="carType"})})).concat(["salary","portHi","portMa"]).concat(S.insured?["job"]:[]).forEach(function(k){if(parse(S[k],DEC[k])===null)w.push(t("unread").replace("{f}",flabel(k)).replace("{v}",esc(S[k])))});
   if(settingsOnly){if(parse(S.gNet)===null)w.push(t("unread").replace("{f}",t("gNet")).replace("{v}",esc(S.gNet)));return w;}
   S.streams.forEach(function(c,i){
     var n=t("income")+" "+(i+1)+col(),f=c.kind==="work"?["amount","months"].concat(c.cur!=="MAD"?["rate"]:[]):c.kind==="shares"?["amount","sales"]:["amount"];
